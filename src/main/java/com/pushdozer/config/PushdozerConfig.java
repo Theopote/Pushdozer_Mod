@@ -16,9 +16,11 @@ import com.google.gson.JsonSyntaxException;
 import com.google.gson.annotations.Expose;
 import com.pushdozer.PushdozerMod;
 import com.pushdozer.config.domain.BrushConfig;
+import com.pushdozer.config.domain.FluidConfig;
 import com.pushdozer.config.domain.LegacyConfigMigration;
 import com.pushdozer.config.domain.PlantingConfig;
 import com.pushdozer.config.domain.PreviewConfig;
+import com.pushdozer.config.domain.RampConfig;
 import com.pushdozer.config.domain.ShorelineConfig;
 import com.pushdozer.config.domain.SurfaceConfig;
 import com.pushdozer.network.ClientNetworkHandler;
@@ -58,7 +60,9 @@ public class PushdozerConfig {
         SURFACE_CONVERT("pushdozer.mode.surface_convert"),
         BONE_MEAL("pushdozer.mode.bone_meal"),
         BATCH_PLANT("pushdozer.mode.batch_plant"),
-        SHORELINE_PROCESS("pushdozer.mode.shoreline_process");
+        SHORELINE_PROCESS("pushdozer.mode.shoreline_process"),
+        FLUID_FILL("pushdozer.mode.fluid_fill"),
+        RAMP_PATH("pushdozer.mode.ramp_path");
 
         private final String translationKey;
 
@@ -230,6 +234,36 @@ public class PushdozerConfig {
         }
     }
 
+    public enum FluidOperation {
+        FILL("pushdozer.fluid.operation.fill"),
+        DRAIN("pushdozer.fluid.operation.drain");
+
+        private final String translationKey;
+
+        FluidOperation(String translationKey) {
+            this.translationKey = translationKey;
+        }
+
+        public Text getDisplayText() {
+            return Text.translatable(translationKey);
+        }
+    }
+
+    public enum FluidType {
+        WATER("pushdozer.fluid.type.water"),
+        LAVA("pushdozer.fluid.type.lava");
+
+        private final String translationKey;
+
+        FluidType(String translationKey) {
+            this.translationKey = translationKey;
+        }
+
+        public Text getDisplayText() {
+            return Text.translatable(translationKey);
+        }
+    }
+
     @Expose
     private WorkMode workMode = WorkMode.EXCAVATE;
     @Expose
@@ -242,6 +276,10 @@ public class PushdozerConfig {
     private ShorelineConfig shoreline = new ShorelineConfig();
     @Expose
     private PreviewConfig preview = new PreviewConfig();
+    @Expose
+    private FluidConfig fluid = new FluidConfig();
+    @Expose
+    private RampConfig ramp = new RampConfig();
 
     public PushdozerConfig() {
         wireChangeListeners();
@@ -267,6 +305,22 @@ public class PushdozerConfig {
         return preview;
     }
 
+    public FluidConfig getFluid() {
+        if (fluid == null) {
+            fluid = new FluidConfig();
+            fluid.setOnChange(this::notifyListeners);
+        }
+        return fluid;
+    }
+
+    public RampConfig getRamp() {
+        if (ramp == null) {
+            ramp = new RampConfig();
+            ramp.setOnChange(this::notifyListeners);
+        }
+        return ramp;
+    }
+
     void wireChangeListeners() {
         com.pushdozer.config.domain.ConfigChangeNotifier notifier = this::notifyListeners;
         brush.setOnChange(notifier);
@@ -274,6 +328,8 @@ public class PushdozerConfig {
         planting.setOnChange(notifier);
         shoreline.setOnChange(notifier);
         preview.setOnChange(notifier);
+        getFluid().setOnChange(notifier);
+        getRamp().setOnChange(notifier);
     }
 
     public WorkMode getWorkMode() {

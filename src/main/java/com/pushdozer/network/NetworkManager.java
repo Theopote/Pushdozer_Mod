@@ -1,5 +1,9 @@
 package com.pushdozer.network;
 
+import com.pushdozer.PushdozerMod;
+import com.pushdozer.config.PushdozerConfig;
+import com.pushdozer.items.handlers.RampPathHandler;
+import com.pushdozer.items.handlers.TerrainToolHandler;
 import com.pushdozer.services.ConfigService;
 import com.pushdozer.services.UndoRedoService;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -113,10 +117,14 @@ public class NetworkManager {
      * 注册连接事件
      */
     private static void registerConnectionEvents() {
-        // 玩家断开时清理配置缓存和连续涂抹状态
+        // 玩家断开时清理配置缓存、连续涂抹状态和坡道起点锚点
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ConfigService.getInstance().removePlayer(handler.player.getUuid());
             UndoRedoService.getInstance().clearStroke(handler.player.getUuid());
+            TerrainToolHandler rampHandler = PushdozerMod.getHandler(PushdozerConfig.WorkMode.RAMP_PATH);
+            if (rampHandler instanceof RampPathHandler rampPathHandler) {
+                rampPathHandler.clearAnchor(handler.player.getUuid());
+            }
         });
     }
     

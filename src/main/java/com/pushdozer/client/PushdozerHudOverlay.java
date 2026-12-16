@@ -101,6 +101,13 @@ public final class PushdozerHudOverlay {
         if (mode == PushdozerConfig.WorkMode.SMOOTH && config.getSmoothVariant() != null) {
             line.append(Text.literal(" · ").formatted(Formatting.DARK_GRAY))
                 .append(config.getSmoothVariant().getDisplayText().copy().formatted(Formatting.YELLOW));
+        } else if (mode == PushdozerConfig.WorkMode.FLUID_FILL) {
+            line.append(Text.literal(" · ").formatted(Formatting.DARK_GRAY))
+                .append(config.getFluid().getOperation().getDisplayText().copy().formatted(Formatting.YELLOW))
+                .append(Text.literal(" "))
+                .append(config.getFluid().getFluidType().getDisplayText().copy().formatted(Formatting.AQUA));
+        } else if (mode == PushdozerConfig.WorkMode.RAMP_PATH) {
+            line.append(Text.literal(" · W=" + config.getRamp().getWidth()).formatted(Formatting.YELLOW));
         }
         if (StrokeSessionController.isStrokeActive()) {
             line.append(Text.literal(" ●").formatted(Formatting.GREEN));

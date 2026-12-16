@@ -182,6 +182,8 @@ public final class LegacyConfigMigration {
         config.getBrush().rebuildIgnoredBlocksCache();
         config.getSurface().ensureSurfaceConvertDefaults();
         config.getShoreline().normalize();
+        config.getFluid().normalize();
+        config.getRamp().normalize();
     }
 
     /** Legacy flat JSON field snapshot, used only for migration. */

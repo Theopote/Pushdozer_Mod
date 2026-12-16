@@ -45,4 +45,10 @@ public interface TerrainToolHandler {
 
     default void handleShorelineProcess(PlayerEntity player, World world, PushdozerConfig config) {
     }
+
+    default void handleFluidFill(PlayerEntity player, World world, PushdozerConfig config) {
+    }
+
+    default void handleRampPath(PlayerEntity player, World world, PushdozerConfig config) {
+    }
 }

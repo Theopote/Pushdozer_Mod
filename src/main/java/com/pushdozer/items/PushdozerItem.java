@@ -85,6 +85,8 @@ public class PushdozerItem extends Item {
                     case BONE_MEAL -> handler.handleBoneMeal(player, world, config);
                     case BATCH_PLANT -> handler.handleBatchPlant(player, world, config);
                     case SHORELINE_PROCESS -> handler.handleShorelineProcess(player, world, config);
+                    case FLUID_FILL -> handler.handleFluidFill(player, world, config);
+                    case RAMP_PATH -> handler.handleRampPath(player, world, config);
                 }
             } else {
                 PushdozerMod.LOGGER.warn("No handler registered for work mode: {}", currentMode);

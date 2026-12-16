@@ -75,6 +75,8 @@ public class PushdozerMod implements ModInitializer {
         handlerRegistry.register(WorkMode.BATCH_PLANT, new BatchPlantHandler());
         handlerRegistry.register(WorkMode.SHORELINE_PROCESS, new ShorelineProcessHandler());
         handlerRegistry.register(WorkMode.ADAPTIVE_SMOOTH, new AdaptiveSmoothHandler());
+        handlerRegistry.register(WorkMode.FLUID_FILL, new FluidFillHandler());
+        handlerRegistry.register(WorkMode.RAMP_PATH, new RampPathHandler());
 
         LOGGER.info("Registered {} terrain tool handlers", handlerRegistry.size());
     }

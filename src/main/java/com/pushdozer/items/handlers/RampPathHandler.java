@@ -1,0 +1,284 @@
+package com.pushdozer.items.handlers;
+
+import com.pushdozer.PushdozerMod;
+import com.pushdozer.config.PushdozerConfig;
+import com.pushdozer.config.domain.RampConfig;
+import com.pushdozer.network.NetworkManager;
+import com.pushdozer.operations.AppliedChangeResult;
+import com.pushdozer.operations.BlockOperation;
+import com.pushdozer.operations.UndoAction;
+import com.pushdozer.util.OperationPermissions;
+import com.pushdozer.util.ShapeUtil;
+import com.pushdozer.util.TerrainBlockSelector;
+import com.pushdozer.util.TerrainOperationFeedback;
+import com.pushdozer.util.WorldBounds;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Handler for Two-Point Ramp / Path mode.
+ * 1st right-click sets start point A; 2nd right-click builds a smooth graded ramp/path to point B
+ * with configurable width, soft side blending, and headroom clearance.
+ * Sneak + right-click clears the stored start point.
+ */
+public class RampPathHandler implements TerrainToolHandler {
+    public static final int MAX_RAMP_LENGTH = 128;
+    private static final int MAX_FILL_DEPTH = 24;
+
+    private record AnchorPoint(RegistryKey<World> worldKey, BlockPos pos) {
+    }
+
+    public record RampColumn(int x, int z, int rampY, double edgeBlend, boolean isCore) {
+    }
+
+    private final Map<UUID, AnchorPoint> anchors = new ConcurrentHashMap<>();
+
+    public void clearAnchor(UUID playerId) {
+        if (playerId != null) {
+            anchors.remove(playerId);
+        }
+    }
+
+    @Override
+    public void handleRampPath(PlayerEntity player, World world, PushdozerConfig config) {
+        if (world.isClient() || !(world instanceof ServerWorld serverWorld)) {
+            return;
+        }
+        if (!OperationPermissions.checkForTerrainOperation(player, world, config)) {
+            return;
+        }
+
+        UUID playerId = player.getUuid();
+        if (player.isSneaking()) {
+            if (anchors.remove(playerId) != null) {
+                player.sendMessage(Text.translatable("pushdozer.message.ramp_anchor_cleared"), true);
+            }
+            return;
+        }
+
+        BlockPos targetPos = ShapeUtil.getTargetBlockPos(player, config);
+        AnchorPoint existing = anchors.get(playerId);
+        if (existing == null || !existing.worldKey().equals(serverWorld.getRegistryKey())) {
+            anchors.put(playerId, new AnchorPoint(serverWorld.getRegistryKey(), targetPos.toImmutable()));
+            player.sendMessage(
+                Text.translatable("pushdozer.message.ramp_start_set", targetPos.getX(), targetPos.getY(), targetPos.getZ()),
+                true
+            );
+            return;
+        }
+
+        BlockPos start = existing.pos();
+        BlockPos end = targetPos.toImmutable();
+        double horizontalDist = Math.hypot(end.getX() - start.getX(), end.getZ() - start.getZ());
+        if (horizontalDist > MAX_RAMP_LENGTH) {
+            player.sendMessage(Text.translatable("pushdozer.message.ramp_too_long", MAX_RAMP_LENGTH), true);
+            return;
+        }
+
+        anchors.remove(playerId);
+
+        RampConfig rampCfg = config.getRamp();
+        List<RampColumn> columns = computeRampColumns(start, end, rampCfg.getWidth(), rampCfg.getSoftEdge());
+        if (columns.isEmpty()) {
+            return;
+        }
+
+        int clearance = rampCfg.getClearanceHeight();
+        boolean useSpecificBlock = rampCfg.getSurfaceMode() == PushdozerConfig.PlaceMode.NATURAL_BLOCK;
+        Block specificBlock = rampCfg.getSurfaceBlock();
+
+        Map<BlockPos, BlockState> plannedChanges = new LinkedHashMap<>();
+
+        for (RampColumn col : columns) {
+            int groundY = findSurfaceY(serverWorld, col.x(), col.z(), col.rampY());
+            int targetY;
+            if (col.isCore()) {
+                targetY = col.rampY();
+            } else {
+                if (groundY == Integer.MIN_VALUE) {
+                    continue;
+                }
+                targetY = (int) Math.round(groundY + (col.rampY() - groundY) * col.edgeBlend());
+            }
+
+            BlockPos surfacePos = new BlockPos(col.x(), targetY, col.z());
+            if (!WorldBounds.isLoadedBuildablePos(serverWorld, surfacePos)) {
+                continue;
+            }
+
+            Block surfaceBlock = resolveSurfaceBlock(serverWorld, surfacePos, col.isCore(), useSpecificBlock, specificBlock);
+            BlockState surfaceState = surfaceBlock.getDefaultState();
+            BlockState subState = resolveSubsurfaceState(surfaceBlock);
+
+            // 1. Place surface block & fill down to existing solid ground (up to MAX_FILL_DEPTH)
+            int fillFloorY = Math.max(serverWorld.getBottomY(), targetY - MAX_FILL_DEPTH);
+            if (groundY != Integer.MIN_VALUE) {
+                fillFloorY = Math.max(fillFloorY, Math.min(groundY, targetY));
+            }
+            for (int y = targetY; y >= fillFloorY; y--) {
+                BlockPos p = new BlockPos(col.x(), y, col.z());
+                if (!WorldBounds.isLoadedBuildablePos(serverWorld, p)) {
+                    break;
+                }
+                BlockState current = serverWorld.getBlockState(p);
+                if (y == targetY) {
+                    if (!current.equals(surfaceState)) {
+                        plannedChanges.put(p, surfaceState);
+                    }
+                } else {
+                    if (isSolidSupport(current)) {
+                        break;
+                    }
+                    if (!current.equals(subState)) {
+                        plannedChanges.put(p, subState);
+                    }
+                }
+            }
+
+            // 2. Carve above targetY
+            int carveTopY = col.isCore()
+                ? targetY + clearance
+                : Math.max(groundY, targetY);
+            if (!col.isCore() && groundY <= targetY) {
+                carveTopY = targetY;
+            }
+            for (int y = targetY + 1; y <= carveTopY; y++) {
+                BlockPos p = new BlockPos(col.x(), y, col.z());
+                if (!WorldBounds.isLoadedBuildablePos(serverWorld, p)) {
+                    break;
+                }
+                BlockState current = serverWorld.getBlockState(p);
+                if (!current.isAir() && current.getFluidState().isEmpty()) {
+                    plannedChanges.put(p, Blocks.AIR.getDefaultState());
+                }
+            }
+        }
+
+        if (plannedChanges.isEmpty()) {
+            return;
+        }
+
+        List<BlockPos> positions = new ArrayList<>(plannedChanges.keySet());
+        List<BlockState> newStates = new ArrayList<>(plannedChanges.values());
+
+        if (!BlockOperation.applyPlacementChanges(serverWorld, positions, newStates, applied ->
+            onRampApplied(player, serverWorld, applied)
+        )) {
+            TerrainOperationFeedback.notifyRegionBusy(player);
+        }
+    }
+
+    /**
+     * Computes all XZ columns covered by a ramp from {@code start} to {@code end}
+     * with flat core width {@code width} and cosine-blended side margin {@code softEdge}.
+     */
+    public static List<RampColumn> computeRampColumns(BlockPos start, BlockPos end, int width, int softEdge) {
+        double halfWidth = Math.max(0.5, width / 2.0);
+        double totalRadius = halfWidth + Math.max(0, softEdge);
+        int pad = (int) Math.ceil(totalRadius);
+
+        int minX = Math.min(start.getX(), end.getX()) - pad;
+        int maxX = Math.max(start.getX(), end.getX()) + pad;
+        int minZ = Math.min(start.getZ(), end.getZ()) - pad;
+        int maxZ = Math.max(start.getZ(), end.getZ()) + pad;
+
+        double dx = end.getX() - start.getX();
+        double dz = end.getZ() - start.getZ();
+        double lenSq = dx * dx + dz * dz;
+
+        List<RampColumn> result = new ArrayList<>();
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                double px = x - start.getX();
+                double pz = z - start.getZ();
+
+                double t = (lenSq > 1e-6) ? Math.clamp((px * dx + pz * dz) / lenSq, 0.0, 1.0) : 0.0;
+                double closestX = start.getX() + t * dx;
+                double closestZ = start.getZ() + t * dz;
+                double dist = Math.hypot(x - closestX, z - closestZ);
+
+                if (dist > totalRadius) {
+                    continue;
+                }
+
+                int rampY = (int) Math.round(start.getY() + t * (end.getY() - start.getY()));
+                if (dist <= halfWidth) {
+                    result.add(new RampColumn(x, z, rampY, 1.0, true));
+                } else if (softEdge > 0) {
+                    double ratio = (dist - halfWidth) / softEdge;
+                    double blend = 0.5 * (1.0 + Math.cos(Math.PI * Math.clamp(ratio, 0.0, 1.0)));
+                    if (blend > 0.01) {
+                        result.add(new RampColumn(x, z, rampY, blend, false));
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    private static int findSurfaceY(ServerWorld world, int x, int z, int hintY) {
+        int topY = Math.min(world.getTopYInclusive(), hintY + 32);
+        int bottomY = Math.max(world.getBottomY(), hintY - 32);
+        BlockPos.Mutable mutable = new BlockPos.Mutable(x, topY, z);
+        for (int y = topY; y >= bottomY; y--) {
+            mutable.setY(y);
+            BlockState state = world.getBlockState(mutable);
+            if (isSolidSupport(state)) {
+                return y;
+            }
+        }
+        return Integer.MIN_VALUE;
+    }
+
+    private static boolean isSolidSupport(BlockState state) {
+        return !state.isAir() && !state.isReplaceable() && state.getFluidState().isEmpty();
+    }
+
+    private static Block resolveSurfaceBlock(ServerWorld world, BlockPos pos, boolean isCore,
+                                             boolean useSpecificBlock, Block specificBlock) {
+        if (isCore && useSpecificBlock && specificBlock != null && specificBlock != Blocks.AIR) {
+            return specificBlock;
+        }
+        return TerrainBlockSelector.getNaturalTerrainBlock(pos, world);
+    }
+
+    private static BlockState resolveSubsurfaceState(Block surfaceBlock) {
+        if (surfaceBlock == Blocks.GRASS_BLOCK || surfaceBlock == Blocks.PODZOL || surfaceBlock == Blocks.MYCELIUM || surfaceBlock == Blocks.DIRT_PATH) {
+            return Blocks.DIRT.getDefaultState();
+        }
+        if (surfaceBlock == Blocks.SAND || surfaceBlock == Blocks.RED_SAND) {
+            return surfaceBlock == Blocks.RED_SAND ? Blocks.RED_SANDSTONE.getDefaultState() : Blocks.SANDSTONE.getDefaultState();
+        }
+        return surfaceBlock.getDefaultState();
+    }
+
+    private void onRampApplied(PlayerEntity player, ServerWorld world, AppliedChangeResult applied) {
+        if (applied.isEmpty()) {
+            return;
+        }
+        UndoAction undoAction = new UndoAction(
+            UndoAction.ActionType.RAMP_PATH,
+            world.getRegistryKey(),
+            applied.positions(),
+            applied.originalStates(),
+            applied.appliedStates()
+        );
+        PushdozerMod.pushUndoAction(player, undoAction);
+        NetworkManager.broadcastTerrainOperation(world, "RAMP_PATH", applied.positions(), applied.appliedStates());
+        player.sendMessage(Text.translatable("pushdozer.message.ramp_complete", applied.positions().size()), true);
+    }
+}

@@ -24,7 +24,9 @@ public class UndoAction {
         SURFACE_CONVERT,
         BONE_MEAL,
         BATCH_PLANT,
-        SHORELINE_PROCESS
+        SHORELINE_PROCESS,
+        FLUID_FILL,
+        RAMP_PATH
     }
 
     private final ActionType type;

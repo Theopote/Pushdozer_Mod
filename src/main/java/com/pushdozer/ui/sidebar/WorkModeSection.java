@@ -2,6 +2,7 @@ package com.pushdozer.ui.sidebar;
 
 import com.pushdozer.PushdozerMod;
 import com.pushdozer.config.PushdozerConfig;
+import com.pushdozer.config.domain.RampConfig;
 import com.pushdozer.config.domain.ShorelineConfig;
 import com.pushdozer.config.domain.SurfaceConfig;
 import com.pushdozer.ui.screens.BlockSelectionScreen;
@@ -87,6 +88,8 @@ public class WorkModeSection extends SidebarSection {
             case BONE_MEAL -> layoutBoneMeal(contentX, currentY, contentWidth);
             case BATCH_PLANT -> layoutBatchPlant(contentX, currentY, contentWidth);
             case SHORELINE_PROCESS -> layoutShoreline(contentX, currentY, contentWidth);
+            case FLUID_FILL -> layoutFluidFill(contentX, currentY, contentWidth);
+            case RAMP_PATH -> layoutRampPath(contentX, currentY, contentWidth);
         };
 
         return currentY - SidebarStyle.ROW_GAP;
@@ -1014,6 +1017,198 @@ public class WorkModeSection extends SidebarSection {
         }
     }
 
+    // ==================== 9. Fluid Fill / Drain ====================
+
+    private int layoutFluidFill(int x, int y, int width) {
+        int currentY = y;
+        int halfWidth = (width - SidebarStyle.ROW_GAP) / 2;
+        int rightWidth = width - halfWidth - SidebarStyle.ROW_GAP;
+
+        PushdozerConfig.FluidOperation op = config.getFluid().getOperation();
+        boolean isFill = op == PushdozerConfig.FluidOperation.FILL;
+        boolean isDrain = op == PushdozerConfig.FluidOperation.DRAIN;
+
+        ButtonWidget fillButton = ButtonWidget.builder(
+            withCheck(isFill, PushdozerConfig.FluidOperation.FILL.getDisplayText()),
+            btn -> {
+                config.getFluid().setOperation(PushdozerConfig.FluidOperation.FILL);
+                PushdozerMod.saveConfig();
+                host.requestRelayout();
+            }
+        )
+            .dimensions(x, currentY, halfWidth, SidebarStyle.ROW_HEIGHT)
+            .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.fluid_fill")))
+            .build();
+        widgets.add(fillButton);
+        if (isFill) {
+            highlightedButtons.add(fillButton);
+        }
+
+        ButtonWidget drainButton = ButtonWidget.builder(
+            withCheck(isDrain, PushdozerConfig.FluidOperation.DRAIN.getDisplayText()),
+            btn -> {
+                config.getFluid().setOperation(PushdozerConfig.FluidOperation.DRAIN);
+                PushdozerMod.saveConfig();
+                host.requestRelayout();
+            }
+        )
+            .dimensions(x + halfWidth + SidebarStyle.ROW_GAP, currentY, rightWidth, SidebarStyle.ROW_HEIGHT)
+            .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.fluid_drain")))
+            .build();
+        widgets.add(drainButton);
+        if (isDrain) {
+            highlightedButtons.add(drainButton);
+        }
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+        PushdozerConfig.FluidType fluidType = config.getFluid().getFluidType();
+        boolean isWater = fluidType == PushdozerConfig.FluidType.WATER;
+        boolean isLava = fluidType == PushdozerConfig.FluidType.LAVA;
+
+        ButtonWidget waterButton = ButtonWidget.builder(
+            withCheck(isWater, PushdozerConfig.FluidType.WATER.getDisplayText()),
+            btn -> {
+                config.getFluid().setFluidType(PushdozerConfig.FluidType.WATER);
+                PushdozerMod.saveConfig();
+                host.requestRelayout();
+            }
+        )
+            .dimensions(x, currentY, halfWidth, SidebarStyle.ROW_HEIGHT)
+            .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.fluid_type")))
+            .build();
+        widgets.add(waterButton);
+        if (isWater) {
+            highlightedButtons.add(waterButton);
+        }
+
+        ButtonWidget lavaButton = ButtonWidget.builder(
+            withCheck(isLava, PushdozerConfig.FluidType.LAVA.getDisplayText()),
+            btn -> {
+                config.getFluid().setFluidType(PushdozerConfig.FluidType.LAVA);
+                PushdozerMod.saveConfig();
+                host.requestRelayout();
+            }
+        )
+            .dimensions(x + halfWidth + SidebarStyle.ROW_GAP, currentY, rightWidth, SidebarStyle.ROW_HEIGHT)
+            .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.fluid_type")))
+            .build();
+        widgets.add(lavaButton);
+        if (isLava) {
+            highlightedButtons.add(lavaButton);
+        }
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+        mutedHintLine = new MutedHintLine(x, currentY, width, Text.translatable("pushdozer.info.fluid.surface_hint"));
+        return currentY + SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+    }
+
+    // ==================== 10. Two-Point Ramp / Path ====================
+
+    private int layoutRampPath(int x, int y, int width) {
+        int currentY = y;
+        RampConfig ramp = config.getRamp();
+
+        IntSlider widthSlider = new IntSlider(
+            x, currentY, width, SidebarStyle.ROW_HEIGHT,
+            "pushdozer.config.ramp_width",
+            RampConfig.MIN_WIDTH, RampConfig.MAX_WIDTH,
+            ramp.getWidth(),
+            ramp::setWidth
+        );
+        widthSlider.setTooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.ramp_width")));
+        widgets.add(widthSlider);
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+        IntSlider softEdgeSlider = new IntSlider(
+            x, currentY, width, SidebarStyle.ROW_HEIGHT,
+            "pushdozer.config.ramp_soft_edge",
+            RampConfig.MIN_SOFT_EDGE, RampConfig.MAX_SOFT_EDGE,
+            ramp.getSoftEdge(),
+            ramp::setSoftEdge
+        );
+        softEdgeSlider.setTooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.ramp_soft_edge")));
+        widgets.add(softEdgeSlider);
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+        IntSlider clearanceSlider = new IntSlider(
+            x, currentY, width, SidebarStyle.ROW_HEIGHT,
+            "pushdozer.config.ramp_clearance",
+            RampConfig.MIN_CLEARANCE, RampConfig.MAX_CLEARANCE,
+            ramp.getClearanceHeight(),
+            ramp::setClearanceHeight
+        );
+        clearanceSlider.setTooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.ramp_clearance")));
+        widgets.add(clearanceSlider);
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+        int halfWidth = (width - SidebarStyle.ROW_GAP) / 2;
+        boolean isAdaptive = ramp.getSurfaceMode() == PushdozerConfig.PlaceMode.ADAPTIVE_BIOME;
+        boolean isSpecific = ramp.getSurfaceMode() == PushdozerConfig.PlaceMode.NATURAL_BLOCK;
+
+        ButtonWidget adaptiveButton = ButtonWidget.builder(
+            withCheck(isAdaptive, PushdozerConfig.PlaceMode.ADAPTIVE_BIOME.getDisplayText()),
+            btn -> {
+                ramp.setSurfaceMode(PushdozerConfig.PlaceMode.ADAPTIVE_BIOME);
+                PushdozerMod.saveConfig();
+                host.requestRelayout();
+            }
+        )
+            .dimensions(x, currentY, halfWidth, SidebarStyle.ROW_HEIGHT)
+            .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.ramp_surface")))
+            .build();
+        widgets.add(adaptiveButton);
+        if (isAdaptive) {
+            highlightedButtons.add(adaptiveButton);
+        }
+
+        ButtonWidget specificButton = ButtonWidget.builder(
+            withCheck(isSpecific, PushdozerConfig.PlaceMode.NATURAL_BLOCK.getDisplayText()),
+            btn -> {
+                ramp.setSurfaceMode(PushdozerConfig.PlaceMode.NATURAL_BLOCK);
+                PushdozerMod.saveConfig();
+                host.requestRelayout();
+            }
+        )
+            .dimensions(x + halfWidth + SidebarStyle.ROW_GAP, currentY, width - halfWidth - SidebarStyle.ROW_GAP, SidebarStyle.ROW_HEIGHT)
+            .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.ramp_surface")))
+            .build();
+        widgets.add(specificButton);
+        if (isSpecific) {
+            highlightedButtons.add(specificButton);
+        }
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+        if (isSpecific) {
+            Block selectedBlock = ramp.getSurfaceBlock();
+            String blockId = Registries.BLOCK.getId(selectedBlock).toString();
+            blockIconSlots.add(new BlockIconSlot(x, currentY, blockId));
+
+            int btnX = x + BLOCK_ICON_SIZE + SidebarStyle.ROW_GAP;
+            int btnWidth = width - BLOCK_ICON_SIZE - SidebarStyle.ROW_GAP;
+            ButtonWidget pickBlockButton = ButtonWidget.builder(
+                selectedBlock.getName(),
+                btn -> {
+                    MinecraftClient client = host.getClient();
+                    if (client != null) {
+                        client.setScreen(new NaturalBlockSelectionScreen(host.getScreen(), block -> {
+                            ramp.setSurfaceMode(PushdozerConfig.PlaceMode.NATURAL_BLOCK);
+                            ramp.setSurfaceBlockId(Registries.BLOCK.getId(block).toString());
+                            PushdozerMod.saveConfig();
+                        }));
+                    }
+                }
+            )
+                .dimensions(btnX, currentY, btnWidth, SidebarStyle.ROW_HEIGHT)
+                .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.ramp_surface")))
+                .build();
+            widgets.add(pickBlockButton);
+            currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+        }
+
+        mutedHintLine = new MutedHintLine(x, currentY, width, Text.translatable("pushdozer.info.ramp.usage_hint"));
+        return currentY + SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+    }
+
     // ==================== Helpers & Custom Sliders ====================
 
     private static Text withCheck(boolean selected, Text label) {
@@ -1218,6 +1413,43 @@ public class WorkModeSection extends SidebarSection {
         @Override
         protected void applyValue() {
             onValueChanged.accept(currentWidth());
+        }
+    }
+
+    private static final class IntSlider extends SliderWidget {
+        private final String translationKey;
+        private final int min;
+        private final int max;
+        private final Consumer<Integer> onValueChanged;
+
+        IntSlider(int x, int y, int width, int height, String translationKey, int min, int max, int initial, Consumer<Integer> onValueChanged) {
+            super(x, y, width, height, Text.empty(), normalize(initial, min, max));
+            this.translationKey = translationKey;
+            this.min = min;
+            this.max = max;
+            this.onValueChanged = onValueChanged;
+            updateMessage();
+        }
+
+        private static double normalize(int value, int min, int max) {
+            if (max <= min) {
+                return 0.0;
+            }
+            return MathHelper.clamp((value - min) / (double) (max - min), 0.0, 1.0);
+        }
+
+        private int currentValue() {
+            return MathHelper.clamp((int) Math.round(this.value * (max - min)) + min, min, max);
+        }
+
+        @Override
+        protected void updateMessage() {
+            setMessage(Text.translatable(translationKey, String.valueOf(currentValue())));
+        }
+
+        @Override
+        protected void applyValue() {
+            onValueChanged.accept(currentValue());
         }
     }
 

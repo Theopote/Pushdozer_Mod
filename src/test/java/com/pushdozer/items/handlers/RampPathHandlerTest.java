@@ -1,0 +1,53 @@
+package com.pushdozer.items.handlers;
+
+import com.pushdozer.PushdozerTestBase;
+import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class RampPathHandlerTest extends PushdozerTestBase {
+
+    @Test
+    void computeRampColumns_interpolatesHeightLinearlyAlongCenterline() {
+        BlockPos start = new BlockPos(0, 60, 0);
+        BlockPos end = new BlockPos(10, 70, 0);
+
+        List<RampPathHandler.RampColumn> columns = RampPathHandler.computeRampColumns(start, end, 3, 0);
+        assertFalse(columns.isEmpty());
+
+        Optional<RampPathHandler.RampColumn> startCol = columns.stream()
+            .filter(c -> c.x() == 0 && c.z() == 0).findFirst();
+        Optional<RampPathHandler.RampColumn> midCol = columns.stream()
+            .filter(c -> c.x() == 5 && c.z() == 0).findFirst();
+        Optional<RampPathHandler.RampColumn> endCol = columns.stream()
+            .filter(c -> c.x() == 10 && c.z() == 0).findFirst();
+
+        assertTrue(startCol.isPresent());
+        assertTrue(midCol.isPresent());
+        assertTrue(endCol.isPresent());
+
+        assertEquals(60, startCol.get().rampY());
+        assertEquals(65, midCol.get().rampY());
+        assertEquals(70, endCol.get().rampY());
+        assertTrue(midCol.get().isCore());
+    }
+
+    @Test
+    void computeRampColumns_includesSoftEdgeBlendColumns() {
+        BlockPos start = new BlockPos(0, 64, 0);
+        BlockPos end = new BlockPos(8, 64, 0);
+
+        List<RampPathHandler.RampColumn> columns = RampPathHandler.computeRampColumns(start, end, 2, 3);
+        boolean hasCore = columns.stream().anyMatch(RampPathHandler.RampColumn::isCore);
+        boolean hasSoftEdge = columns.stream().anyMatch(c -> !c.isCore() && c.edgeBlend() > 0.0 && c.edgeBlend() < 1.0);
+
+        assertTrue(hasCore);
+        assertTrue(hasSoftEdge);
+    }
+}
