@@ -9,14 +9,14 @@ body:
     id: version
     attributes:
       label: Pushdozer Version
-      placeholder: e.g. 1.1.2
+      placeholder: e.g. 1.2.0
     validations:
       required: true
   - type: input
     id: mc-version
     attributes:
       label: Minecraft Version
-      placeholder: e.g. 1.21.11
+      placeholder: e.g. 1.21.10
     validations:
       required: true
   - type: textarea
