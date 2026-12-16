@@ -82,7 +82,7 @@ public class WorkModeSection extends SidebarSection {
         currentY = switch (mode) {
             case EXCAVATE -> layoutExcavate(contentX, currentY, contentWidth);
             case PLACE -> layoutPlace(contentX, currentY, contentWidth);
-            case SMOOTH, SMOOTH_RAISE, ADAPTIVE_SMOOTH, SMOOTH_LOWER -> layoutSmooth(contentX, currentY, contentWidth);
+            case SMOOTH -> layoutSmooth(contentX, currentY, contentWidth);
             case SURFACE_ROUGHEN -> layoutSurfaceRoughen(contentX, currentY, contentWidth);
             case SURFACE_CONVERT -> layoutSurfaceConvert(contentX, currentY, contentWidth);
             case BONE_MEAL -> layoutBoneMeal(contentX, currentY, contentWidth);
@@ -185,29 +185,11 @@ public class WorkModeSection extends SidebarSection {
     }
 
     private static List<PushdozerConfig.WorkMode> getVisibleWorkModes() {
-        List<PushdozerConfig.WorkMode> list = new ArrayList<>();
-        for (PushdozerConfig.WorkMode m : PushdozerConfig.WorkMode.values()) {
-            switch (m) {
-                case SMOOTH_RAISE, SMOOTH_LOWER, ADAPTIVE_SMOOTH -> {
-                    // Legacy smooth entries are unified under SMOOTH
-                }
-                default -> list.add(m);
-            }
-        }
-        if (!list.contains(PushdozerConfig.WorkMode.SMOOTH)) {
-            list.add(PushdozerConfig.WorkMode.SMOOTH);
-        }
-        return list;
+        return List.of(PushdozerConfig.WorkMode.values());
     }
 
     private static PushdozerConfig.WorkMode normalizeWorkMode(PushdozerConfig.WorkMode mode) {
-        if (mode == null) {
-            return PushdozerConfig.WorkMode.EXCAVATE;
-        }
-        return switch (mode) {
-            case SMOOTH_RAISE, SMOOTH_LOWER, ADAPTIVE_SMOOTH -> PushdozerConfig.WorkMode.SMOOTH;
-            default -> mode;
-        };
+        return mode != null ? mode : PushdozerConfig.WorkMode.EXCAVATE;
     }
 
     // ==================== 1. Excavate ====================

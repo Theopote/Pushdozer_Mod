@@ -53,10 +53,7 @@ public class PushdozerConfig {
         EXCAVATE("pushdozer.mode.excavate"),
         PLACE("pushdozer.mode.place"),
         SMOOTH("pushdozer.mode.smooth"),
-        SMOOTH_RAISE("pushdozer.mode.smooth_raise"),
-        SMOOTH_LOWER("pushdozer.mode.smooth_lower"),
         SURFACE_ROUGHEN("pushdozer.mode.surface_roughen"),
-        ADAPTIVE_SMOOTH("pushdozer.mode.adaptive_smooth"),
         SURFACE_CONVERT("pushdozer.mode.surface_convert"),
         BONE_MEAL("pushdozer.mode.bone_meal"),
         BATCH_PLANT("pushdozer.mode.batch_plant"),
@@ -871,17 +868,21 @@ public class PushdozerConfig {
 
         try {
             JsonObject obj = JsonParser.parseString(json).getAsJsonObject();
+            SmoothVariant legacySmoothVariant = LegacyConfigMigration.migrateLegacyWorkMode(obj);
             PushdozerConfig config;
             if (LegacyConfigMigration.isLegacyFlatFormat(obj)) {
                 config = new PushdozerConfig();
                 LegacyConfigMigration.applyFlatJson(config, obj);
             } else {
-                config = GSON.fromJson(json, PushdozerConfig.class);
+                config = GSON.fromJson(obj, PushdozerConfig.class);
                 if (config == null) {
                     config = new PushdozerConfig();
                 } else {
                     config.wireChangeListeners();
                 }
+            }
+            if (legacySmoothVariant != null) {
+                config.setSmoothVariant(legacySmoothVariant);
             }
             LegacyConfigMigration.ensureDefaults(config);
             return config;
@@ -906,11 +907,15 @@ public class PushdozerConfig {
         if (configFile.exists()) {
             try (FileReader reader = new FileReader(configFile)) {
                 JsonObject obj = JsonParser.parseReader(reader).getAsJsonObject();
+                SmoothVariant legacySmoothVariant = LegacyConfigMigration.migrateLegacyWorkMode(obj);
                 if (LegacyConfigMigration.isLegacyFlatFormat(obj)) {
                     config = new PushdozerConfig();
                     LegacyConfigMigration.applyFlatJson(config, obj);
                 } else {
                     config = GSON.fromJson(obj, PushdozerConfig.class);
+                }
+                if (config != null && legacySmoothVariant != null) {
+                    config.setSmoothVariant(legacySmoothVariant);
                 }
                 PushdozerMod.LOGGER.info("Configuration has been loaded");
             } catch (IOException e) {

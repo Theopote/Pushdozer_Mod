@@ -1,0 +1,239 @@
+package com.pushdozer.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonSyntaxException;
+import com.google.gson.annotations.Expose;
+import com.pushdozer.PushdozerMod;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Server-side administrator configuration persisted in {@code config/pushdozer_server.json}.
+ * Controls multiplayer building server limits: max brush size, OP level, creative requirement,
+ * per-player cooldown, player whitelist, and disabled work modes.
+ */
+public class PushdozerServerConfig {
+    private static final String FILE_NAME = "pushdozer_server.json";
+    private static final Gson GSON = new GsonBuilder()
+        .setPrettyPrinting()
+        .excludeFieldsWithoutExposeAnnotation()
+        .create();
+
+    @Expose
+    private int maxBrushRadius = PushdozerConfig.MAX_BRUSH_RADIUS;
+    @Expose
+    private int minPermissionLevel = 0;
+    @Expose
+    private boolean requireCreativeMode = false;
+    @Expose
+    private long operationCooldownMs = 0L;
+    @Expose
+    private boolean whitelistEnabled = false;
+    @Expose
+    private Set<String> allowedPlayers = new LinkedHashSet<>();
+    @Expose
+    private Set<String> disabledWorkModes = new LinkedHashSet<>();
+
+    private static volatile PushdozerServerConfig instance;
+
+    public static PushdozerServerConfig getInstance() {
+        if (instance == null) {
+            synchronized (PushdozerServerConfig.class) {
+                if (instance == null) {
+                    instance = load();
+                }
+            }
+        }
+        return instance;
+    }
+
+    public static PushdozerServerConfig reload() {
+        PushdozerServerConfig loaded = load();
+        instance = loaded;
+        return loaded;
+    }
+
+    /**
+     * Test hook for injecting deterministic server limits without touching disk.
+     */
+    public static void setInstanceForTest(PushdozerServerConfig testConfig) {
+        if (testConfig != null) {
+            testConfig.normalize();
+        }
+        instance = testConfig;
+    }
+
+    public static PushdozerServerConfig fromJson(String json) {
+        if (json == null || json.isBlank()) {
+            PushdozerServerConfig cfg = new PushdozerServerConfig();
+            cfg.normalize();
+            return cfg;
+        }
+        try {
+            PushdozerServerConfig cfg = GSON.fromJson(json, PushdozerServerConfig.class);
+            if (cfg == null) {
+                cfg = new PushdozerServerConfig();
+            }
+            cfg.normalize();
+            return cfg;
+        } catch (JsonSyntaxException e) {
+            PushdozerMod.LOGGER.error("Failed to parse {}", FILE_NAME, e);
+            PushdozerServerConfig cfg = new PushdozerServerConfig();
+            cfg.normalize();
+            return cfg;
+        }
+    }
+
+    public static PushdozerServerConfig load() {
+        PushdozerServerConfig cfg = null;
+        File configFile = resolveConfigFile();
+
+        if (configFile != null && configFile.exists()) {
+            try (FileReader reader = new FileReader(configFile)) {
+                cfg = GSON.fromJson(reader, PushdozerServerConfig.class);
+            } catch (IOException | JsonSyntaxException e) {
+                PushdozerMod.LOGGER.error("Failed to load {}", FILE_NAME, e);
+            }
+        }
+
+        if (cfg == null) {
+            cfg = new PushdozerServerConfig();
+        }
+        cfg.normalize();
+
+        if (configFile != null && !configFile.exists()) {
+            try {
+                File parent = configFile.getParentFile();
+                if (parent != null) {
+                    parent.mkdirs();
+                }
+                try (FileWriter writer = new FileWriter(configFile)) {
+                    GSON.toJson(cfg, writer);
+                }
+                PushdozerMod.LOGGER.info("Created default server config: {}", configFile.getName());
+            } catch (IOException e) {
+                PushdozerMod.LOGGER.error("Failed to write default {}", FILE_NAME, e);
+            }
+        }
+
+        return cfg;
+    }
+
+    private static File resolveConfigFile() {
+        try {
+            Path configDir = FabricLoader.getInstance().getConfigDir();
+            return configDir != null ? configDir.resolve(FILE_NAME).toFile() : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    public void normalize() {
+        maxBrushRadius = Math.clamp(maxBrushRadius, PushdozerConfig.MIN_BRUSH_RADIUS, PushdozerConfig.MAX_BRUSH_RADIUS);
+        minPermissionLevel = Math.clamp(minPermissionLevel, 0, 4);
+        operationCooldownMs = Math.clamp(operationCooldownMs, 0L, 60_000L);
+        if (allowedPlayers == null) {
+            allowedPlayers = new LinkedHashSet<>();
+        }
+        if (disabledWorkModes == null) {
+            disabledWorkModes = new LinkedHashSet<>();
+        }
+    }
+
+    public int getMaxBrushRadius() {
+        return maxBrushRadius;
+    }
+
+    public void setMaxBrushRadius(int maxBrushRadius) {
+        this.maxBrushRadius = Math.clamp(maxBrushRadius, PushdozerConfig.MIN_BRUSH_RADIUS, PushdozerConfig.MAX_BRUSH_RADIUS);
+    }
+
+    public int getMinPermissionLevel() {
+        return minPermissionLevel;
+    }
+
+    public void setMinPermissionLevel(int minPermissionLevel) {
+        this.minPermissionLevel = Math.clamp(minPermissionLevel, 0, 4);
+    }
+
+    public boolean isRequireCreativeMode() {
+        return requireCreativeMode;
+    }
+
+    public void setRequireCreativeMode(boolean requireCreativeMode) {
+        this.requireCreativeMode = requireCreativeMode;
+    }
+
+    public long getOperationCooldownMs() {
+        return operationCooldownMs;
+    }
+
+    public void setOperationCooldownMs(long operationCooldownMs) {
+        this.operationCooldownMs = Math.clamp(operationCooldownMs, 0L, 60_000L);
+    }
+
+    public boolean isWhitelistEnabled() {
+        return whitelistEnabled;
+    }
+
+    public void setWhitelistEnabled(boolean whitelistEnabled) {
+        this.whitelistEnabled = whitelistEnabled;
+    }
+
+    public Set<String> getAllowedPlayers() {
+        return allowedPlayers;
+    }
+
+    public void setAllowedPlayers(Set<String> allowedPlayers) {
+        this.allowedPlayers = allowedPlayers != null ? new LinkedHashSet<>(allowedPlayers) : new LinkedHashSet<>();
+    }
+
+    public Set<String> getDisabledWorkModes() {
+        return disabledWorkModes;
+    }
+
+    public void setDisabledWorkModes(Set<String> disabledWorkModes) {
+        this.disabledWorkModes = disabledWorkModes != null ? new LinkedHashSet<>(disabledWorkModes) : new LinkedHashSet<>();
+    }
+
+    public boolean isPlayerWhitelisted(UUID playerId, String playerName) {
+        if (!whitelistEnabled) {
+            return true;
+        }
+        String uuidStr = playerId != null ? playerId.toString().toLowerCase(Locale.ROOT) : "";
+        String nameLower = playerName != null ? playerName.toLowerCase(Locale.ROOT) : "";
+        for (String entry : allowedPlayers) {
+            if (entry == null) {
+                continue;
+            }
+            String normalized = entry.trim().toLowerCase(Locale.ROOT);
+            if (!normalized.isEmpty() && (normalized.equals(uuidStr) || normalized.equals(nameLower))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean isWorkModeDisabled(PushdozerConfig.WorkMode mode) {
+        if (mode == null || disabledWorkModes.isEmpty()) {
+            return false;
+        }
+        String modeName = mode.name();
+        for (String entry : disabledWorkModes) {
+            if (entry != null && entry.trim().equalsIgnoreCase(modeName)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

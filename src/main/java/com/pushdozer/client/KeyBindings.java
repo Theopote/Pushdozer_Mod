@@ -261,20 +261,10 @@ public class KeyBindings {
         }
 
         PushdozerConfig config = PushdozerConfig.getInstance();
-        // 仅循环可见工作模式（隐藏旧平滑三项）
-        java.util.List<PushdozerConfig.WorkMode> visibleModes = new java.util.ArrayList<>();
-        for (PushdozerConfig.WorkMode m : PushdozerConfig.WorkMode.values()) {
-            switch (m) {
-                case SMOOTH_RAISE, SMOOTH_LOWER, ADAPTIVE_SMOOTH -> {}
-                default -> visibleModes.add(m);
-            }
-        }
-        if (!visibleModes.contains(PushdozerConfig.WorkMode.SMOOTH)) {
-            visibleModes.add(PushdozerConfig.WorkMode.SMOOTH);
-        }
-        int currentIdx = visibleModes.indexOf(config.getWorkMode());
-        int nextIndex = (currentIdx + 1 + visibleModes.size()) % visibleModes.size();
-        PushdozerConfig.WorkMode newMode = visibleModes.get(nextIndex);
+        PushdozerConfig.WorkMode[] modes = PushdozerConfig.WorkMode.values();
+        int currentIdx = config.getWorkMode() != null ? config.getWorkMode().ordinal() : 0;
+        int nextIndex = (currentIdx + 1) % modes.length;
+        PushdozerConfig.WorkMode newMode = modes[nextIndex];
         config.setWorkMode(newMode);
         PushdozerConfig.getInstance().save();
         // save() 会将配置同步到服务端（按玩家 UUID 隔离，不广播给其他玩家）

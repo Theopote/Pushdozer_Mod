@@ -411,5 +411,11 @@
   "pushdozer.config.elevation_grid": "标高 3D 网格：%s",
   "pushdozer.tooltip.elevation_grid": "开启后在当前标高切面绘制 3D 水平参考网格",
   "pushdozer.config.target_highlight": "目标方块高亮：%s",
-  "pushdozer.tooltip.target_highlight": "开启后为十字准星对准的目标方块绘制青色 3D 高亮边框"
+  "pushdozer.tooltip.target_highlight": "开启后为十字准星对准的目标方块绘制青色 3D 高亮边框",
+  "pushdozer.message.operation_denied.mode_disabled": "服务器已禁用该工作模式：%s",
+  "pushdozer.message.operation_denied.creative_required": "服务器仅允许创造模式玩家使用推土机",
+  "pushdozer.message.operation_denied.no_permission": "你没有权限在服务器上使用推土机",
+  "pushdozer.message.operation_denied.not_whitelisted": "你不在推土机服务器白名单中",
+  "pushdozer.message.operation_denied.cooldown": "操作过于频繁，请等待 %s 秒",
+  "pushdozer.command.server_config_reloaded": "已重载推土机服务端配置（最大半径=%d，最低权限=%d，冷却=%dms）"
 }

@@ -66,21 +66,8 @@ public class PushdozerItem extends Item {
                 switch (currentMode) {
                     case EXCAVATE -> handler.handleExcavation(player, world, config);
                     case PLACE -> handler.handlePlacement(player, world, config);
-                    case SMOOTH -> {
-                        PushdozerConfig.SmoothVariant variant = config.getSmoothVariant();
-                        switch (variant) {
-                            case STANDARD -> Objects.requireNonNull(PushdozerMod.getHandler(WorkMode.SMOOTH))
-                                .handleOperation(player, world, UndoAction.ActionType.SMOOTH, config);
-                            case RAISE -> Objects.requireNonNull(PushdozerMod.getHandler(WorkMode.SMOOTH_RAISE)).handleSmoothRaise(player, world, config);
-                            case LOWER -> Objects.requireNonNull(PushdozerMod.getHandler(WorkMode.SMOOTH_LOWER)).handleSmoothLower(player, world, config);
-                            default -> Objects.requireNonNull(PushdozerMod.getHandler(WorkMode.ADAPTIVE_SMOOTH))
-                                .handleOperation(player, world, UndoAction.ActionType.SMOOTH, config);
-                        }
-                    }
-                    case SMOOTH_RAISE -> handler.handleSmoothRaise(player, world, config);
-                    case SMOOTH_LOWER -> handler.handleSmoothLower(player, world, config);
+                    case SMOOTH -> PushdozerMod.executeSmooth(player, world, config);
                     case SURFACE_ROUGHEN -> handler.handleSurfaceRoughen(player, world, config);
-                    case ADAPTIVE_SMOOTH -> handler.handleOperation(player, world, UndoAction.ActionType.SMOOTH, config);
                     case SURFACE_CONVERT -> handler.handleSurfaceConvert(player, world, config);
                     case BONE_MEAL -> handler.handleBoneMeal(player, world, config);
                     case BATCH_PLANT -> handler.handleBatchPlant(player, world, config);

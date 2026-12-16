@@ -410,5 +410,11 @@
   "pushdozer.config.elevation_grid": "Elevation Grid: %s",
   "pushdozer.tooltip.elevation_grid": "Show a 3D horizontal reference grid at the active elevation plane",
   "pushdozer.config.target_highlight": "Target Highlight: %s",
-  "pushdozer.tooltip.target_highlight": "Draw a cyan 3D highlight outline around the block targeted by the crosshair"
+  "pushdozer.tooltip.target_highlight": "Draw a cyan 3D highlight outline around the block targeted by the crosshair",
+  "pushdozer.message.operation_denied.mode_disabled": "Work mode disabled by server: %s",
+  "pushdozer.message.operation_denied.creative_required": "Pushdozer requires Creative mode on this server",
+  "pushdozer.message.operation_denied.no_permission": "You do not have permission to use Pushdozer on this server",
+  "pushdozer.message.operation_denied.not_whitelisted": "You are not on the Pushdozer server whitelist",
+  "pushdozer.message.operation_denied.cooldown": "Please wait %ss before using Pushdozer again",
+  "pushdozer.command.server_config_reloaded": "Reloaded Pushdozer server config (maxRadius=%d, minOp=%d, cooldown=%dms)"
 }

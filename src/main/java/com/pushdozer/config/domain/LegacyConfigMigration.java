@@ -16,6 +16,32 @@ public final class LegacyConfigMigration {
     private LegacyConfigMigration() {
     }
 
+    /**
+     * Rewrites legacy smooth WorkMode strings (SMOOTH_RAISE / SMOOTH_LOWER / ADAPTIVE_SMOOTH)
+     * in raw JSON to unified "SMOOTH" and returns the corresponding {@link PushdozerConfig.SmoothVariant}.
+     */
+    public static PushdozerConfig.SmoothVariant migrateLegacyWorkMode(JsonObject obj) {
+        if (obj == null || !obj.has("workMode") || !obj.get("workMode").isJsonPrimitive()) {
+            return null;
+        }
+        String raw = obj.get("workMode").getAsString();
+        return switch (raw) {
+            case "SMOOTH_RAISE" -> {
+                obj.addProperty("workMode", "SMOOTH");
+                yield PushdozerConfig.SmoothVariant.RAISE;
+            }
+            case "SMOOTH_LOWER" -> {
+                obj.addProperty("workMode", "SMOOTH");
+                yield PushdozerConfig.SmoothVariant.LOWER;
+            }
+            case "ADAPTIVE_SMOOTH" -> {
+                obj.addProperty("workMode", "SMOOTH");
+                yield PushdozerConfig.SmoothVariant.ADAPTIVE;
+            }
+            default -> null;
+        };
+    }
+
     public static boolean isLegacyFlatFormat(JsonObject obj) {
         return !obj.has("brush")
             && (obj.has("radius")
@@ -163,18 +189,6 @@ public final class LegacyConfigMigration {
         }
         if (config.getPlantType() == null) {
             config.setPlantType(PushdozerConfig.PlantType.TREES);
-        }
-
-        PushdozerConfig.WorkMode wm = config.getWorkMode();
-        if (wm == PushdozerConfig.WorkMode.SMOOTH_RAISE) {
-            config.setSmoothVariant(PushdozerConfig.SmoothVariant.RAISE);
-            config.setWorkMode(PushdozerConfig.WorkMode.SMOOTH);
-        } else if (wm == PushdozerConfig.WorkMode.SMOOTH_LOWER) {
-            config.setSmoothVariant(PushdozerConfig.SmoothVariant.LOWER);
-            config.setWorkMode(PushdozerConfig.WorkMode.SMOOTH);
-        } else if (wm == PushdozerConfig.WorkMode.ADAPTIVE_SMOOTH) {
-            config.setSmoothVariant(PushdozerConfig.SmoothVariant.ADAPTIVE);
-            config.setWorkMode(PushdozerConfig.WorkMode.SMOOTH);
         }
 
         config.getBrush().clampAllDimensions();

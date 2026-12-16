@@ -121,6 +121,7 @@ public class NetworkManager {
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ConfigService.getInstance().removePlayer(handler.player.getUuid());
             UndoRedoService.getInstance().clearStroke(handler.player.getUuid());
+            OperationPermissions.clearCooldown(handler.player.getUuid());
             TerrainToolHandler rampHandler = PushdozerMod.getHandler(PushdozerConfig.WorkMode.RAMP_PATH);
             if (rampHandler instanceof RampPathHandler rampPathHandler) {
                 rampPathHandler.clearAnchor(handler.player.getUuid());
