@@ -137,7 +137,7 @@ public class PushdozerConfigScreen extends Screen implements SidebarHost {
         boolean needsScrollbar = measuredHeight > viewportHeight;
 
         int sectionWidth = needsScrollbar
-            ? fullSectionWidth - SidebarStyle.SCROLLBAR_WIDTH - SidebarStyle.SCROLLBAR_GAP
+            ? sidebarWidth - SidebarStyle.SIDEBAR_PADDING - SidebarStyle.SCROLLBAR_WIDTH - SidebarStyle.SCROLLBAR_GAP - 2
             : fullSectionWidth;
 
         // Re-measure with final section width if scrollbar was added
@@ -176,15 +176,15 @@ public class PushdozerConfigScreen extends Screen implements SidebarHost {
     }
 
     private int getScrollbarX() {
-        return sidebarWidth - SidebarStyle.SIDEBAR_PADDING - SidebarStyle.SCROLLBAR_WIDTH;
+        return sidebarWidth - 1 - SidebarStyle.SCROLLBAR_WIDTH - 1;
     }
 
     private int getScrollbarTrackTop() {
-        return viewportTop + 3;
+        return viewportTop + 2;
     }
 
     private int getScrollbarTrackHeight() {
-        return Math.max(10, (viewportBottom - viewportTop) - 6);
+        return Math.max(10, (viewportBottom - viewportTop) - 4);
     }
 
     private int getScrollbarThumbHeight() {

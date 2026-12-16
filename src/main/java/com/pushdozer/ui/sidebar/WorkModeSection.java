@@ -46,6 +46,7 @@ public class WorkModeSection extends SidebarSection {
     private final List<ClickableWidget> highlightedButtons = new ArrayList<>();
     private final List<BlockIconSlot> blockIconSlots = new ArrayList<>();
     private final List<PercentageSlider> percentageSliders = new ArrayList<>();
+    private ButtonWidget triggerButton;
     private MutedHintLine mutedHintLine;
 
     public WorkModeSection(SidebarHost host, PushdozerConfig config) {
@@ -68,12 +69,8 @@ public class WorkModeSection extends SidebarSection {
         PushdozerConfig.WorkMode mode = normalizeWorkMode(config.getWorkMode());
         int currentY = contentY;
 
-        boolean flyoutOpen = host.isFlyoutOpen(FLYOUT_ID);
-        String arrow = flyoutOpen ? " ◂" : " ▸";
-        Text triggerText = mode.getDisplayText().copy().append(Text.literal(arrow));
-
         final int triggerAnchorY = currentY;
-        ButtonWidget triggerButton = ButtonWidget.builder(triggerText, btn -> openFlyout(triggerAnchorY))
+        triggerButton = ButtonWidget.builder(mode.getDisplayText(), btn -> openFlyout(triggerAnchorY))
             .dimensions(contentX, currentY, contentWidth, SidebarStyle.ROW_HEIGHT)
             .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.work_mode")))
             .build();
@@ -96,6 +93,28 @@ public class WorkModeSection extends SidebarSection {
 
     @Override
     protected void renderAfterWidgets(DrawContext context, TextRenderer textRenderer, int mouseX, int mouseY, float delta) {
+        if (triggerButton != null) {
+            boolean open = host.isFlyoutOpen(FLYOUT_ID);
+            if (open) {
+                SidebarStyle.drawBorder(
+                    context,
+                    triggerButton.getX(),
+                    triggerButton.getY(),
+                    triggerButton.getWidth(),
+                    triggerButton.getHeight(),
+                    SidebarStyle.COLOR_SELECTED_BORDER
+                );
+            }
+            SidebarStyle.drawFlyoutArrow(
+                context,
+                triggerButton.getX(),
+                triggerButton.getY(),
+                triggerButton.getWidth(),
+                triggerButton.getHeight(),
+                open
+            );
+        }
+
         for (ClickableWidget button : highlightedButtons) {
             SidebarStyle.drawBorder(
                 context,

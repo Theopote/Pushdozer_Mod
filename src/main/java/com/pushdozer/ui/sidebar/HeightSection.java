@@ -3,6 +3,8 @@ package com.pushdozer.ui.sidebar;
 import com.pushdozer.PushdozerMod;
 import com.pushdozer.config.PushdozerConfig;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
@@ -21,6 +23,7 @@ public class HeightSection extends SidebarSection {
 
     private final SidebarHost host;
     private final PushdozerConfig config;
+    private ButtonWidget triggerButton;
 
     public HeightSection(SidebarHost host, PushdozerConfig config) {
         this.host = host;
@@ -36,17 +39,14 @@ public class HeightSection extends SidebarSection {
     protected int layoutContent(int contentX, int contentY, int contentWidth) {
         int currentY = contentY;
         PushdozerConfig.HeightMode activeDisplayMode = getEffectiveHeightMode();
-        boolean flyoutOpen = host.isFlyoutOpen(FLYOUT_ID);
-        String arrow = flyoutOpen ? " ◂" : " ▸";
 
         var triggerLabel = getModeLabel(activeDisplayMode).copy();
         if (activeDisplayMode == PushdozerConfig.HeightMode.LOCKED_ONCE) {
             triggerLabel.append(Text.literal(" (Y=" + config.getLockedHeight() + ")"));
         }
-        triggerLabel.append(Text.literal(arrow));
 
         final int triggerAnchorY = currentY;
-        ButtonWidget triggerButton = ButtonWidget.builder(triggerLabel, btn -> openFlyout(triggerAnchorY))
+        triggerButton = ButtonWidget.builder(triggerLabel, btn -> openFlyout(triggerAnchorY))
             .dimensions(contentX, currentY, contentWidth, SidebarStyle.ROW_HEIGHT)
             .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.height_config")))
             .build();
@@ -80,6 +80,31 @@ public class HeightSection extends SidebarSection {
         }
 
         return currentY - SidebarStyle.ROW_GAP;
+    }
+
+    @Override
+    protected void renderAfterWidgets(DrawContext context, TextRenderer textRenderer, int mouseX, int mouseY, float delta) {
+        if (triggerButton != null) {
+            boolean open = host.isFlyoutOpen(FLYOUT_ID);
+            if (open) {
+                SidebarStyle.drawBorder(
+                    context,
+                    triggerButton.getX(),
+                    triggerButton.getY(),
+                    triggerButton.getWidth(),
+                    triggerButton.getHeight(),
+                    SidebarStyle.COLOR_SELECTED_BORDER
+                );
+            }
+            SidebarStyle.drawFlyoutArrow(
+                context,
+                triggerButton.getX(),
+                triggerButton.getY(),
+                triggerButton.getWidth(),
+                triggerButton.getHeight(),
+                open
+            );
+        }
     }
 
     private PushdozerConfig.HeightMode getEffectiveHeightMode() {

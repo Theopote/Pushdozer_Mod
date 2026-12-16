@@ -2,6 +2,8 @@ package com.pushdozer.ui.sidebar;
 
 import com.pushdozer.PushdozerMod;
 import com.pushdozer.config.PushdozerConfig;
+import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
@@ -20,6 +22,7 @@ public class BrushShapeSection extends SidebarSection {
 
     private final SidebarHost host;
     private final PushdozerConfig config;
+    private ButtonWidget triggerButton;
 
     public BrushShapeSection(SidebarHost host, PushdozerConfig config) {
         this.host = host;
@@ -40,12 +43,8 @@ public class BrushShapeSection extends SidebarSection {
         }
 
         int currentY = contentY;
-        boolean flyoutOpen = host.isFlyoutOpen(FLYOUT_ID);
-        String arrow = flyoutOpen ? " ◂" : " ▸";
-        Text triggerText = type.getDisplayText().copy().append(Text.literal(arrow));
-
         final int triggerAnchorY = currentY;
-        ButtonWidget triggerButton = ButtonWidget.builder(triggerText, btn -> openFlyout(triggerAnchorY))
+        triggerButton = ButtonWidget.builder(type.getDisplayText(), btn -> openFlyout(triggerAnchorY))
             .dimensions(contentX, currentY, contentWidth, SidebarStyle.ROW_HEIGHT)
             .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.brush_shape_selection")))
             .build();
@@ -54,6 +53,31 @@ public class BrushShapeSection extends SidebarSection {
 
         currentY = addGeometrySliders(type, contentX, currentY, contentWidth);
         return currentY - SidebarStyle.ROW_GAP;
+    }
+
+    @Override
+    protected void renderAfterWidgets(DrawContext context, TextRenderer textRenderer, int mouseX, int mouseY, float delta) {
+        if (triggerButton != null) {
+            boolean open = host.isFlyoutOpen(FLYOUT_ID);
+            if (open) {
+                SidebarStyle.drawBorder(
+                    context,
+                    triggerButton.getX(),
+                    triggerButton.getY(),
+                    triggerButton.getWidth(),
+                    triggerButton.getHeight(),
+                    SidebarStyle.COLOR_SELECTED_BORDER
+                );
+            }
+            SidebarStyle.drawFlyoutArrow(
+                context,
+                triggerButton.getX(),
+                triggerButton.getY(),
+                triggerButton.getWidth(),
+                triggerButton.getHeight(),
+                open
+            );
+        }
     }
 
     private int addGeometrySliders(PushdozerConfig.GeometryType type, int x, int y, int width) {

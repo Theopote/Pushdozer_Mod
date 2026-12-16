@@ -39,7 +39,7 @@ public abstract class SidebarSection {
         this.widgets.clear();
 
         int contentX = x + SidebarStyle.CARD_PADDING;
-        int contentY = y + SidebarStyle.CARD_PADDING + SidebarStyle.CARD_TITLE_HEIGHT + 2;
+        int contentY = y + SidebarStyle.CARD_PADDING + SidebarStyle.CARD_TITLE_HEIGHT + 1;
         int contentWidth = width - SidebarStyle.CARD_PADDING * 2;
 
         int endY = layoutContent(contentX, contentY, contentWidth);
