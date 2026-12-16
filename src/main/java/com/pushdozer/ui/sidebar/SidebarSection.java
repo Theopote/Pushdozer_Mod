@@ -7,6 +7,7 @@ import net.minecraft.client.gui.Drawable;
 import net.minecraft.client.gui.Element;
 import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.text.Text;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +17,8 @@ import java.util.List;
  */
 public abstract class SidebarSection {
     protected final List<ClickableWidget> widgets = new ArrayList<>();
+    @Nullable
+    private ClickableWidget activeWidget;
     protected int x;
     protected int y;
     protected int width;
@@ -37,6 +40,7 @@ public abstract class SidebarSection {
         this.y = y;
         this.width = width;
         this.widgets.clear();
+        this.activeWidget = null;
 
         int contentX = x + SidebarStyle.CARD_PADDING;
         int contentY = y + SidebarStyle.CARD_PADDING + SidebarStyle.CARD_TITLE_HEIGHT + 1;
@@ -108,29 +112,32 @@ public abstract class SidebarSection {
     }
 
     public boolean mouseClicked(Click click, boolean doubleClick) {
+        this.activeWidget = null;
         for (ClickableWidget widget : widgets) {
             if (widget.visible && widget.isMouseOver(click.x(), click.y())) {
+                this.activeWidget = widget;
                 if (widget.mouseClicked(click, doubleClick)) {
                     return true;
                 }
+                this.activeWidget = null;
             }
         }
         return false;
     }
 
     public boolean mouseDragged(Click click, double deltaX, double deltaY) {
-        for (ClickableWidget widget : widgets) {
-            if (widget.visible && widget.mouseDragged(click, deltaX, deltaY)) {
-                return true;
-            }
+        if (this.activeWidget != null && this.activeWidget.visible) {
+            return this.activeWidget.mouseDragged(click, deltaX, deltaY);
         }
         return false;
     }
 
     public boolean mouseReleased(Click click) {
-        for (ClickableWidget widget : widgets) {
-            if (widget.visible && widget.mouseReleased(click)) {
-                return true;
+        if (this.activeWidget != null) {
+            ClickableWidget widget = this.activeWidget;
+            this.activeWidget = null;
+            if (widget.visible) {
+                return widget.mouseReleased(click);
             }
         }
         return false;
