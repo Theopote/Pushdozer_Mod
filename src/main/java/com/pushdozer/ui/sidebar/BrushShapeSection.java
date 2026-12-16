@@ -127,15 +127,15 @@ public class BrushShapeSection extends SidebarSection {
             }
             case ELLIPSOID -> {
                 currentY = addBrushSlider(x, currentY, width,
-                    Text.translatable("pushdozer.dimension.length"),
+                    Text.translatable("pushdozer.dimension.radius_x"),
                     config.getLength(),
                     config::setLength);
                 currentY = addBrushSlider(x, currentY, width,
-                    Text.translatable("pushdozer.dimension.width"),
+                    Text.translatable("pushdozer.dimension.radius_z"),
                     config.getWidth(),
                     config::setWidth);
                 currentY = addBrushSlider(x, currentY, width,
-                    Text.translatable("pushdozer.dimension.height"),
+                    Text.translatable("pushdozer.dimension.radius_y"),
                     config.getEllipsoidHeight(),
                     config::setEllipsoidHeight);
             }

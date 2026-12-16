@@ -2,6 +2,7 @@ package com.pushdozer.ui.sidebar;
 
 import com.pushdozer.PushdozerMod;
 import com.pushdozer.config.PushdozerConfig;
+import com.pushdozer.config.domain.ShorelineConfig;
 import com.pushdozer.config.domain.SurfaceConfig;
 import com.pushdozer.ui.screens.BlockSelectionScreen;
 import com.pushdozer.ui.screens.EntityBlockSelectionScreen;
@@ -386,7 +387,7 @@ public class WorkModeSection extends SidebarSection {
     }
 
     private Text getSmoothStrengthText(float strength) {
-        String formatted = String.format("%.2f", strength);
+        String formatted = Math.round(strength * 100.0f) + "%";
         return switch (config.getSmoothVariant()) {
             case RAISE -> Text.translatable("pushdozer.config.raise_depth", formatted);
             case LOWER -> Text.translatable("pushdozer.config.lower_depth", formatted);
@@ -1186,22 +1187,37 @@ public class WorkModeSection extends SidebarSection {
     }
 
     private static final class ShorelineWidthSlider extends SliderWidget {
+        private static final int MIN_WIDTH = 1;
+        private static final int MAX_WIDTH = ShorelineConfig.MAX_SHORELINE_WIDTH;
         private final Consumer<Integer> onValueChanged;
 
         ShorelineWidthSlider(int x, int y, int width, int height, int value, Consumer<Integer> onValueChanged) {
-            super(x, y, width, height, Text.translatable("pushdozer.config.shoreline_width"), MathHelper.clamp(value / 10.0, 0.0, 1.0));
+            super(x, y, width, height, Text.translatable("pushdozer.config.shoreline_width"), normalize(value));
             this.onValueChanged = onValueChanged;
             updateMessage();
         }
 
+        private static double normalize(int width) {
+            int clamped = MathHelper.clamp(width, MIN_WIDTH, MAX_WIDTH);
+            return (clamped - MIN_WIDTH) / (double) (MAX_WIDTH - MIN_WIDTH);
+        }
+
+        private int currentWidth() {
+            return MathHelper.clamp(
+                (int) Math.round(this.value * (MAX_WIDTH - MIN_WIDTH)) + MIN_WIDTH,
+                MIN_WIDTH,
+                MAX_WIDTH
+            );
+        }
+
         @Override
         protected void updateMessage() {
-            setMessage(Text.translatable("pushdozer.config.shoreline_width.value", String.format("%.1f", this.value * 10.0)));
+            setMessage(Text.translatable("pushdozer.config.shoreline_width.value", String.valueOf(currentWidth())));
         }
 
         @Override
         protected void applyValue() {
-            onValueChanged.accept((int) Math.round(this.value * 10.0));
+            onValueChanged.accept(currentWidth());
         }
     }
 

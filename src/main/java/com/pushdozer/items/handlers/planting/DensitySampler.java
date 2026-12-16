@@ -52,9 +52,7 @@ public class DensitySampler {
         }
 
         float clusterScaleCfg = config.getClusterScale();
-        double scale = (config.getPlantType() == PushdozerConfig.PlantType.TREES)
-                ? (clusterScaleCfg * NOISE_SCALE)
-                : (NOISE_SCALE / Math.max(0.1, clusterScaleCfg));
+        double scale = NOISE_SCALE / Math.max(0.1, clusterScaleCfg);
 
         int x = pos.getX();
         int z = pos.getZ();
