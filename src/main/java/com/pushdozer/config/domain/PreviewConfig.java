@@ -10,6 +10,8 @@ public class PreviewConfig {
     private int maxOperationDistance = 20;
     @Expose
     private boolean hudEnabled = true;
+    @Expose
+    private boolean showElevationPlane = true;
 
     private ConfigChangeNotifier onChange = () -> {};
 
@@ -41,6 +43,15 @@ public class PreviewConfig {
 
     public void setHudEnabled(boolean hudEnabled) {
         this.hudEnabled = hudEnabled;
+        onChange.onConfigChanged();
+    }
+
+    public boolean isShowElevationPlane() {
+        return showElevationPlane;
+    }
+
+    public void setShowElevationPlane(boolean showElevationPlane) {
+        this.showElevationPlane = showElevationPlane;
         onChange.onConfigChanged();
     }
 }

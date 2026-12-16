@@ -75,7 +75,7 @@ public final class ElevationPlaneRenderer {
     }
 
     public static boolean shouldRender(PushdozerConfig config) {
-        if (config == null) {
+        if (config == null || !config.isShowElevationPlane()) {
             return false;
         }
         return config.isLockedOnceMode()

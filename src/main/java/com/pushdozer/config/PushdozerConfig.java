@@ -401,6 +401,15 @@ public class PushdozerConfig {
         notifyListeners();
     }
 
+    public boolean isShowElevationPlane() {
+        return preview.isShowElevationPlane();
+    }
+
+    public void setShowElevationPlane(boolean show) {
+        preview.setShowElevationPlane(show);
+        notifyListeners();
+    }
+
     public boolean isBlockBreakable(Block block) {
         return brush.isBlockBreakable(block);
     }

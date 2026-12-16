@@ -406,5 +406,9 @@
   "pushdozer.brush.anchor.center": "Center",
   "pushdozer.brush.anchor.bottom": "Bottom",
   "pushdozer.brush.anchor.top": "Top",
-  "pushdozer.tooltip.brush_anchor": "Vertical alignment of the brush relative to the aimed block (Center / Bottom / Top)"
+  "pushdozer.tooltip.brush_anchor": "Vertical alignment of the brush relative to the aimed block (Center / Bottom / Top)",
+  "pushdozer.config.elevation_grid": "Elevation Grid: %s",
+  "pushdozer.tooltip.elevation_grid": "Show a 3D horizontal reference grid at the active elevation plane",
+  "pushdozer.config.target_highlight": "Target Highlight: %s",
+  "pushdozer.tooltip.target_highlight": "Draw a cyan 3D highlight outline around the block targeted by the crosshair"
 }

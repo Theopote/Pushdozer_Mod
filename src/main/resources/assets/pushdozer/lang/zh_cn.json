@@ -407,5 +407,9 @@
   "pushdozer.brush.anchor.center": "中心",
   "pushdozer.brush.anchor.bottom": "贴地",
   "pushdozer.brush.anchor.top": "顶齐",
-  "pushdozer.tooltip.brush_anchor": "设置笔刷相对瞄准点的垂直对齐方式（中心对齐 / 底部贴地 / 顶部对齐）"
+  "pushdozer.tooltip.brush_anchor": "设置笔刷相对瞄准点的垂直对齐方式（中心对齐 / 底部贴地 / 顶部对齐）",
+  "pushdozer.config.elevation_grid": "标高 3D 网格：%s",
+  "pushdozer.tooltip.elevation_grid": "开启后在当前标高切面绘制 3D 水平参考网格",
+  "pushdozer.config.target_highlight": "目标方块高亮：%s",
+  "pushdozer.tooltip.target_highlight": "开启后为十字准星对准的目标方块绘制青色 3D 高亮边框"
 }

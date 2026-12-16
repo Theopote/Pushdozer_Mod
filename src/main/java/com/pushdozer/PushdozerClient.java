@@ -9,6 +9,7 @@ import com.pushdozer.items.PushdozerItem;
 import com.pushdozer.network.ClientNetworkHandler;
 import com.pushdozer.render.ElevationPlaneRenderer;
 import com.pushdozer.render.GeometryRenderer;
+import com.pushdozer.render.TargetBlockHighlightRenderer;
 import com.pushdozer.shapes.GeometryShape;
 import com.pushdozer.util.ShapeUtil;
 
@@ -63,39 +64,36 @@ public class PushdozerClient implements ClientModInitializer {
     private void onWorldRenderEndMain(WorldRenderContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
         PlayerEntity player = client.player;
-        if (player != null && player.getMainHandStack().getItem() instanceof PushdozerItem) {
-            BlockPos basePos = ShapeUtil.getTargetBlockPos(player, config);
-            GeometryShape shape = ShapeUtil.createShape(player, config, basePos);
-
-            // Ensure display mode is not null
-            if (shape != null && config.getDisplayMode() != null && config.getDisplayMode() != PushdozerConfig.DisplayMode.NONE) {
-                renderGeometryShape(context, shape, config, config.getDisplayMode());
-            }
+        if (player == null) {
+            return;
         }
-    }
+        boolean holding = player.getMainHandStack().getItem() instanceof PushdozerItem
+            || player.getOffHandStack().getItem() instanceof PushdozerItem;
+        if (!holding) {
+            return;
+        }
 
-    private void renderGeometryShape(WorldRenderContext context, GeometryShape shape, PushdozerConfig config, PushdozerConfig.DisplayMode displayMode) {
+        BlockPos basePos = ShapeUtil.getTargetBlockPos(player, config);
+        GeometryShape shape = ShapeUtil.createShape(player, config, basePos);
+        boolean renderBrush = shape != null && config.getDisplayMode() != null && config.getDisplayMode() != PushdozerConfig.DisplayMode.NONE;
+        boolean renderElevation = renderBrush && ElevationPlaneRenderer.shouldRender(config);
+
         MatrixStack matrices = context.matrices();
         VertexConsumerProvider vertexConsumers = context.consumers();
         Vec3d cameraPos = context.worldState().cameraRenderState.pos;
 
         if (matrices != null) {
             matrices.push();
-        }
-        if (matrices != null) {
             matrices.translate(-cameraPos.x, -cameraPos.y, -cameraPos.z);
         }
 
-        // Use target position instead of geometry center position
-        BlockPos targetPos = null;
-        PlayerEntity player = MinecraftClient.getInstance().player;
-        if (player != null) {
-            targetPos = ShapeUtil.getTargetBlockPos(player, config);
+        if (renderBrush) {
+            GeometryRenderer.renderGeometryShape(matrices, vertexConsumers, shape, config.getDisplayMode(), basePos);
         }
-        GeometryRenderer.renderGeometryShape(matrices, vertexConsumers, shape, displayMode, targetPos);
-        if (player != null && targetPos != null) {
-            ElevationPlaneRenderer.render(matrices, vertexConsumers, player, config, targetPos);
+        if (renderElevation) {
+            ElevationPlaneRenderer.render(matrices, vertexConsumers, player, config, basePos);
         }
+        TargetBlockHighlightRenderer.render(matrices, vertexConsumers, player, config);
 
         if (vertexConsumers instanceof VertexConsumerProvider.Immediate immediate) {
             immediate.draw();

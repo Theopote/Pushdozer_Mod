@@ -79,7 +79,30 @@ public class HeightSection extends SidebarSection {
             currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
         }
 
+        if (activeDisplayMode != PushdozerConfig.HeightMode.NO_LIMIT) {
+            ButtonWidget gridToggleButton = ButtonWidget.builder(
+                getElevationGridLabel(config.isShowElevationPlane()),
+                btn -> {
+                    config.setShowElevationPlane(!config.isShowElevationPlane());
+                    btn.setMessage(getElevationGridLabel(config.isShowElevationPlane()));
+                    PushdozerMod.saveConfig();
+                }
+            )
+                .dimensions(contentX, currentY, contentWidth, SidebarStyle.ROW_HEIGHT)
+                .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.elevation_grid")))
+                .build();
+            widgets.add(gridToggleButton);
+            currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+        }
+
         return currentY - SidebarStyle.ROW_GAP;
+    }
+
+    private static Text getElevationGridLabel(boolean enabled) {
+        String state = enabled
+            ? Text.translatable("pushdozer.common.on").getString()
+            : Text.translatable("pushdozer.common.off").getString();
+        return Text.translatable("pushdozer.config.elevation_grid", state);
     }
 
     @Override
