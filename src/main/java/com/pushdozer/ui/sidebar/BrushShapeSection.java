@@ -1,0 +1,215 @@
+package com.pushdozer.ui.sidebar;
+
+import com.pushdozer.PushdozerMod;
+import com.pushdozer.config.PushdozerConfig;
+import net.minecraft.client.gui.tooltip.Tooltip;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.SliderWidget;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.MathHelper;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntConsumer;
+
+/**
+ * Brush shape selector (with right flyout) and inline dimension sliders for the active shape.
+ */
+public class BrushShapeSection extends SidebarSection {
+    private static final String FLYOUT_ID = "brush_shape";
+
+    private final SidebarHost host;
+    private final PushdozerConfig config;
+
+    public BrushShapeSection(SidebarHost host, PushdozerConfig config) {
+        this.host = host;
+        this.config = config;
+    }
+
+    @Override
+    protected Text getTitle() {
+        return Text.translatable("pushdozer.label.brush_shape");
+    }
+
+    @Override
+    protected int layoutContent(int contentX, int contentY, int contentWidth) {
+        PushdozerConfig.GeometryType type = config.getGeometryType();
+        if (type == null) {
+            type = PushdozerConfig.GeometryType.SPHERE;
+            config.setGeometryType(type);
+        }
+
+        int currentY = contentY;
+        boolean flyoutOpen = host.isFlyoutOpen(FLYOUT_ID);
+        String arrow = flyoutOpen ? " ◂" : " ▸";
+        Text triggerText = type.getDisplayText().copy().append(Text.literal(arrow));
+
+        final int triggerAnchorY = currentY;
+        ButtonWidget triggerButton = ButtonWidget.builder(triggerText, btn -> openFlyout(triggerAnchorY))
+            .dimensions(contentX, currentY, contentWidth, SidebarStyle.ROW_HEIGHT)
+            .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.brush_shape_selection")))
+            .build();
+        widgets.add(triggerButton);
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+        currentY = addGeometrySliders(type, contentX, currentY, contentWidth);
+        return currentY - SidebarStyle.ROW_GAP;
+    }
+
+    private int addGeometrySliders(PushdozerConfig.GeometryType type, int x, int y, int width) {
+        int currentY = y;
+        switch (type) {
+            case SPHERE -> currentY = addBrushSlider(x, currentY, width,
+                Text.translatable("pushdozer.config.radius"),
+                config.getSphereRadius(),
+                config::setSphereRadius);
+            case BOX -> {
+                currentY = addBrushSlider(x, currentY, width,
+                    Text.translatable("pushdozer.config.length"),
+                    config.getLength(),
+                    config::setLength);
+                currentY = addBrushSlider(x, currentY, width,
+                    Text.translatable("pushdozer.config.width"),
+                    config.getWidth(),
+                    config::setWidth);
+                currentY = addBrushSlider(x, currentY, width,
+                    Text.translatable("pushdozer.config.height"),
+                    config.getBoxHeight(),
+                    config::setBoxHeight);
+            }
+            case OCTAHEDRON -> currentY = addBrushSlider(x, currentY, width,
+                Text.translatable("pushdozer.config.radius"),
+                config.getOctahedronRadius(),
+                config::setOctahedronRadius);
+            case CYLINDER -> {
+                currentY = addBrushSlider(x, currentY, width,
+                    Text.translatable("pushdozer.config.radius"),
+                    config.getCylinderRadius(),
+                    config::setCylinderRadius);
+                currentY = addBrushSlider(x, currentY, width,
+                    Text.translatable("pushdozer.dimension.height"),
+                    config.getCylinderHeight(),
+                    config::setCylinderHeight);
+            }
+            case CONE -> {
+                currentY = addBrushSlider(x, currentY, width,
+                    Text.translatable("pushdozer.config.radius"),
+                    config.getConeRadius(),
+                    config::setConeRadius);
+                currentY = addBrushSlider(x, currentY, width,
+                    Text.translatable("pushdozer.dimension.height"),
+                    config.getConeHeight(),
+                    config::setConeHeight);
+            }
+            case ELLIPSOID -> {
+                currentY = addBrushSlider(x, currentY, width,
+                    Text.translatable("pushdozer.dimension.length"),
+                    config.getLength(),
+                    config::setLength);
+                currentY = addBrushSlider(x, currentY, width,
+                    Text.translatable("pushdozer.dimension.width"),
+                    config.getWidth(),
+                    config::setWidth);
+                currentY = addBrushSlider(x, currentY, width,
+                    Text.translatable("pushdozer.dimension.height"),
+                    config.getEllipsoidHeight(),
+                    config::setEllipsoidHeight);
+            }
+            case TETRAHEDRON -> currentY = addBrushSlider(x, currentY, width,
+                Text.translatable("pushdozer.config.edge_length"),
+                config.getTetrahedronEdgeLength(),
+                config::setTetrahedronEdgeLength);
+            case TRIANGULAR_PRISM -> {
+                currentY = addBrushSlider(x, currentY, width,
+                    Text.translatable("pushdozer.config.side_length"),
+                    config.getTriangularPrismSideLength(),
+                    config::setTriangularPrismSideLength);
+                currentY = addBrushSlider(x, currentY, width,
+                    Text.translatable("pushdozer.config.height"),
+                    config.getTriangularPrismHeight(),
+                    config::setTriangularPrismHeight);
+            }
+        }
+        return currentY;
+    }
+
+    private int addBrushSlider(int x, int y, int width, Text label, int initialValue, IntConsumer setter) {
+        IntRangeSlider slider = new IntRangeSlider(
+            x,
+            y,
+            width,
+            SidebarStyle.ROW_HEIGHT,
+            label.getString(),
+            PushdozerConfig.MIN_BRUSH_RADIUS,
+            PushdozerConfig.MAX_BRUSH_RADIUS,
+            initialValue,
+            value -> {
+                setter.accept(value);
+                host.getScreen().updatePreview();
+            }
+        );
+        widgets.add(slider);
+        return y + SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+    }
+
+    private void openFlyout(int anchorY) {
+        List<FlyoutSelectionPopup.Option<PushdozerConfig.GeometryType>> options = new ArrayList<>();
+        for (PushdozerConfig.GeometryType type : PushdozerConfig.GeometryType.values()) {
+            options.add(new FlyoutSelectionPopup.Option<>(type, type.getDisplayText()));
+        }
+
+        FlyoutSelectionPopup<PushdozerConfig.GeometryType> popup = new FlyoutSelectionPopup<>(
+            FLYOUT_ID,
+            Text.translatable("pushdozer.panel.brush_shape_selection.title"),
+            options,
+            config::getGeometryType,
+            selected -> {
+                config.setGeometryType(selected);
+                PushdozerMod.saveConfig();
+                host.closeFlyout();
+                host.requestRelayout();
+                host.getScreen().updatePreview();
+                host.showActionBarMessage(Text.translatable("pushdozer.message.shape_switch", selected.getDisplayText()));
+            },
+            2
+        );
+        host.toggleFlyout(popup, anchorY);
+    }
+
+    private static final class IntRangeSlider extends SliderWidget {
+        private final String label;
+        private final int min;
+        private final int max;
+        private final IntConsumer onValueChange;
+
+        IntRangeSlider(int x, int y, int width, int height, String label, int min, int max, int initialValue, IntConsumer onValueChange) {
+            super(x, y, width, height, Text.empty(), normalize(initialValue, min, max));
+            this.label = label;
+            this.min = min;
+            this.max = max;
+            this.onValueChange = onValueChange;
+            updateMessage();
+        }
+
+        private static double normalize(int value, int min, int max) {
+            if (max <= min) {
+                return 0.0;
+            }
+            return MathHelper.clamp((double) (value - min) / (max - min), 0.0, 1.0);
+        }
+
+        @Override
+        protected void updateMessage() {
+            setMessage(Text.literal(label + ": " + getIntValue()));
+        }
+
+        @Override
+        protected void applyValue() {
+            onValueChange.accept(getIntValue());
+        }
+
+        int getIntValue() {
+            return (int) Math.round(MathHelper.lerp(this.value, min, max));
+        }
+    }
+}
