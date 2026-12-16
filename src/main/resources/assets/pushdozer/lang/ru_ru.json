@@ -365,5 +365,11 @@
   "pushdozer.error.unknown_work_mode": "Неизвестный режим работы: %s",
   "pushdozer.dimension.radius_x": "Радиус X",
   "pushdozer.dimension.radius_z": "Радиус Z",
-  "pushdozer.dimension.radius_y": "Радиус Y"
+  "pushdozer.dimension.radius_y": "Радиус Y",
+  "pushdozer.config.hud_enabled": "Status HUD: %s",
+  "pushdozer.tooltip.hud_enabled": "Show a compact status HUD in the bottom-left corner while holding Pushdozer",
+  "pushdozer.hud.height_prefix": "Y: ",
+  "pushdozer.hud.height_free": "Free",
+  "pushdozer.hud.distance_short": "Dist: %d",
+  "pushdozer.message.brush_size_adjusted": "%s size: %s"
 }

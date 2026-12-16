@@ -91,14 +91,33 @@ public class NetworkManager {
                 }
             })
         );
+
+        // 连续涂抹状态处理器（合并同一次按住涂抹为单次撤销）
+        ServerPlayNetworking.registerGlobalReceiver(
+            StrokeStatePayload.ID,
+            (payload, context) -> context.server().execute(() -> {
+                try {
+                    if (payload.active()) {
+                        UndoRedoService.getInstance().beginStroke(context.player());
+                    } else {
+                        UndoRedoService.getInstance().endStroke(context.player());
+                    }
+                } catch (RuntimeException e) {
+                    ExceptionPolicy.logBenignOrRethrow("处理连续涂抹状态", e, LOGGER);
+                }
+            })
+        );
     }
-    
+
     /**
      * 注册连接事件
      */
     private static void registerConnectionEvents() {
-        // 玩家加入时的处理
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> ConfigService.getInstance().removePlayer(handler.player.getUuid()));
+        // 玩家断开时清理配置缓存和连续涂抹状态
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            ConfigService.getInstance().removePlayer(handler.player.getUuid());
+            UndoRedoService.getInstance().clearStroke(handler.player.getUuid());
+        });
     }
     
     /**

@@ -65,6 +65,16 @@ public class ClientNetworkHandler {
         ClientPlayNetworking.send(payload);
         LOGGER.debug("发送{}请求到服务器", isUndo ? "撤销" : "重做");
     }
+
+    /**
+     * 发送连续涂抹状态到服务器（用于合并单次撤销）
+     */
+    public static void sendStrokeState(boolean active) {
+        if (!ClientPlayNetworking.canSend(StrokeStatePayload.ID)) {
+            return;
+        }
+        ClientPlayNetworking.send(new StrokeStatePayload(active));
+    }
     
     /**
      * 发送配置同步到服务器

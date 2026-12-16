@@ -20,6 +20,7 @@ public final class PushdozerPayloads {
         PayloadTypeRegistry.playC2S().register(UndoRedoPayload.ID, UndoRedoPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(ConfigSyncPayload.ID, ConfigSyncPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(PermissionCheckPayload.ID, PermissionCheckPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(StrokeStatePayload.ID, StrokeStatePayload.CODEC);
         c2sRegistered = true;
     }
 

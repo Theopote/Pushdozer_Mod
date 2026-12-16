@@ -4,8 +4,10 @@
     "package": "com.pushdozer.mixin",
     "compatibilityLevel": "JAVA_21",
     "mixins": [],
-    "client": [],
+    "client": [
+        "MouseScrollMixin"
+    ],
     "injectors": {
         "defaultRequire": 1
     }
-} 
+}

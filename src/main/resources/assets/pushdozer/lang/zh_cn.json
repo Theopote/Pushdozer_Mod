@@ -366,5 +366,11 @@
   "pushdozer.category.plant.other": "其他",
   "pushdozer.info.bone_meal.no_config": "撒骨粉模式暂时无需配置参数",
   "pushdozer.error.unknown_work_mode": "未知的工作模式：%s",
-  "key.category.pushdozer": "Pushdozer"
+  "key.category.pushdozer": "Pushdozer",
+  "pushdozer.config.hud_enabled": "状态栏 HUD：%s",
+  "pushdozer.tooltip.hud_enabled": "手持推土机时在屏幕左下角显示当前模式、笔刷尺寸与标高状态",
+  "pushdozer.hud.height_prefix": "标高：",
+  "pushdozer.hud.height_free": "不限",
+  "pushdozer.hud.distance_short": "距离：%d",
+  "pushdozer.message.brush_size_adjusted": "%s 尺寸：%s"
 }

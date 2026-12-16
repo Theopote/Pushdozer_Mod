@@ -1,6 +1,9 @@
 package com.pushdozer;
 
 import com.pushdozer.client.KeyBindings;
+import com.pushdozer.client.PushdozerHudOverlay;
+import com.pushdozer.client.QuickScrollAdjuster;
+import com.pushdozer.client.StrokeSessionController;
 import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.items.PushdozerItem;
 import com.pushdozer.network.ClientNetworkHandler;
@@ -9,6 +12,7 @@ import com.pushdozer.shapes.GeometryShape;
 import com.pushdozer.util.ShapeUtil;
 
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
@@ -30,6 +34,15 @@ public class PushdozerClient implements ClientModInitializer {
         // Register key bindings
         KeyBindings.register();
 
+        // Register minimalist persistent status HUD
+        PushdozerHudOverlay.register();
+
+        // Register client tick hooks for quick scroll save debounce and continuous stroke tracking
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            QuickScrollAdjuster.tick();
+            StrokeSessionController.tick(client);
+        });
+
         // Register world render event (END_MAIN replaces the removed AFTER_TRANSLUCENT)
         WorldRenderEvents.END_MAIN.register(this::onWorldRenderEndMain);
 
@@ -39,6 +52,10 @@ public class PushdozerClient implements ClientModInitializer {
         // Immediately sync local config when joining multiplayer server
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
             ClientNetworkHandler.sendConfigSync(PushdozerConfig.getInstance())
+        );
+
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+            StrokeSessionController.reset()
         );
     }
 

@@ -37,6 +37,18 @@ public class UndoRedoService {
         undoRedoManager.pushUndoAction(player, action);
     }
 
+    public void beginStroke(PlayerEntity player) {
+        undoRedoManager.beginStroke(player);
+    }
+
+    public void endStroke(PlayerEntity player) {
+        undoRedoManager.endStroke(player);
+    }
+
+    public void clearStroke(java.util.UUID playerId) {
+        undoRedoManager.clearStroke(playerId);
+    }
+
     /**
      * 执行撤销操作
      * @param player 执行操作的玩家

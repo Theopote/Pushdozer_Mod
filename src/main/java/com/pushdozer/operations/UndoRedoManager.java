@@ -28,7 +28,46 @@ public class UndoRedoManager {
 
     private final Map<UUID, Long> lastActionTime = new ConcurrentHashMap<>();
     private static final long ACTION_COOLDOWN_MS = 300;
+    private static final long STROKE_IDLE_TIMEOUT_MS = 10_000;
+    private static final long POST_STROKE_GRACE_MS = 600;
     private final Set<UUID> executingPlayers = ConcurrentHashMap.newKeySet();
+    private final Map<UUID, StrokeSession> strokeSessions = new ConcurrentHashMap<>();
+
+    private static final class StrokeSession {
+        boolean active;
+        boolean hasMergedBase;
+        long endedAtMs;
+        long lastActivityMs;
+    }
+
+    public void beginStroke(PlayerEntity player) {
+        if (player == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        StrokeSession session = new StrokeSession();
+        session.active = true;
+        session.hasMergedBase = false;
+        session.lastActivityMs = now;
+        strokeSessions.put(player.getUuid(), session);
+    }
+
+    public void endStroke(PlayerEntity player) {
+        if (player == null) {
+            return;
+        }
+        StrokeSession session = strokeSessions.get(player.getUuid());
+        if (session != null) {
+            session.active = false;
+            session.endedAtMs = System.currentTimeMillis();
+        }
+    }
+
+    public void clearStroke(UUID playerId) {
+        if (playerId != null) {
+            strokeSessions.remove(playerId);
+        }
+    }
 
     private record StackKey(UUID playerId, RegistryKey<World> worldKey) {
     }
@@ -46,11 +85,39 @@ public class UndoRedoManager {
 
         StackKey key = stackKey(player, action.getWorldKey());
         PlayerUndoRedoStacks stacks = playerStacks.computeIfAbsent(key, k -> new PlayerUndoRedoStacks());
+
+        long now = System.currentTimeMillis();
+        StrokeSession session = strokeSessions.get(player.getUuid());
+        boolean withinActiveStroke = session != null && session.active && (now - session.lastActivityMs <= STROKE_IDLE_TIMEOUT_MS);
+        boolean withinPostGrace = session != null && !session.active && session.hasMergedBase && (now - session.endedAtMs <= POST_STROKE_GRACE_MS);
+
+        if ((withinActiveStroke || withinPostGrace)
+                && session.hasMergedBase
+                && !stacks.undoStack.isEmpty()
+                && stacks.undoStack.peek().getWorldKey().equals(action.getWorldKey())) {
+            UndoAction top = stacks.undoStack.pop();
+            UndoAction merged = UndoAction.merge(top, action);
+            if (merged != null) {
+                stacks.undoStack.push(merged);
+            }
+            stacks.redoStack.clear();
+            session.lastActivityMs = now;
+            LOGGER.debug("Player {} merged stroke undo action in {}, stack size: {}",
+                player.getName().getString(), action.getWorldKey().getValue(), stacks.undoStack.size());
+            return;
+        }
+
         if (stacks.undoStack.size() >= MAX_UNDO_REDO_STEPS) {
             stacks.undoStack.removeFirst();
         }
         stacks.undoStack.push(action);
         stacks.redoStack.clear();
+        if (withinActiveStroke) {
+            session.hasMergedBase = true;
+            session.lastActivityMs = now;
+        } else if (session != null && !session.active && now - session.endedAtMs > POST_STROKE_GRACE_MS) {
+            strokeSessions.remove(player.getUuid());
+        }
         LOGGER.debug("Player {} added undo action in {}, type: {}, blocks: {}, stack size: {}",
             player.getName().getString(), action.getWorldKey().getValue(), action.getType(),
             action.getPositions().size(), stacks.undoStack.size());
@@ -58,6 +125,7 @@ public class UndoRedoManager {
 
     public void undoLastAction(PlayerEntity player, World world) {
         UUID playerId = player.getUuid();
+        clearStroke(playerId);
         LOGGER.debug("Player {} attempting undo in {}", player.getName().getString(), world.getRegistryKey().getValue());
 
         if (isCoolingDownOrExecuting(playerId)) {
@@ -86,6 +154,7 @@ public class UndoRedoManager {
 
     public void redoLastAction(PlayerEntity player, World world) {
         UUID playerId = player.getUuid();
+        clearStroke(playerId);
         if (isCoolingDownOrExecuting(playerId)) {
             return;
         }

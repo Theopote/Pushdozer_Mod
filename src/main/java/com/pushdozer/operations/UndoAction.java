@@ -7,8 +7,10 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 public class UndoAction {
@@ -153,6 +155,60 @@ public class UndoAction {
 
     public int getTotalBlockCount() {
         return positions.size() + boundaryPositions.size();
+    }
+
+    /**
+     * Merges two sequential actions from the same continuous stroke in the same world.
+     * Preserves each block's earliest original state and latest new state, and drops net no-ops.
+     *
+     * @return merged action, or {@code null} if all changes cancelled out
+     */
+    public static UndoAction merge(UndoAction first, UndoAction next) {
+        if (first == null || !first.isValid()) {
+            return next;
+        }
+        if (next == null || !next.isValid()) {
+            return first;
+        }
+
+        Map<BlockPos, BlockState> originalMap = new LinkedHashMap<>();
+        Map<BlockPos, BlockState> finalMap = new LinkedHashMap<>();
+
+        appendEntries(first.getExecutionPositions(), first.getExecutionOriginalStates(), first.getExecutionNewStates(), originalMap, finalMap);
+        appendEntries(next.getExecutionPositions(), next.getExecutionOriginalStates(), next.getExecutionNewStates(), originalMap, finalMap);
+
+        List<BlockPos> mergedPositions = new ArrayList<>(originalMap.size());
+        List<BlockState> mergedOriginals = new ArrayList<>(originalMap.size());
+        List<BlockState> mergedNews = new ArrayList<>(originalMap.size());
+
+        for (Map.Entry<BlockPos, BlockState> entry : originalMap.entrySet()) {
+            BlockPos pos = entry.getKey();
+            BlockState orig = entry.getValue();
+            BlockState fin = finalMap.get(pos);
+            if (orig != null && fin != null && !orig.equals(fin)) {
+                mergedPositions.add(pos);
+                mergedOriginals.add(orig);
+                mergedNews.add(fin);
+            }
+        }
+
+        if (mergedPositions.isEmpty()) {
+            return null;
+        }
+        return new UndoAction(first.getType(), first.getWorldKey(), mergedPositions, mergedOriginals, mergedNews);
+    }
+
+    private static void appendEntries(List<BlockPos> posList,
+                                      List<BlockState> origList,
+                                      List<BlockState> newList,
+                                      Map<BlockPos, BlockState> originalMap,
+                                      Map<BlockPos, BlockState> finalMap) {
+        int count = Math.min(posList.size(), Math.min(origList.size(), newList.size()));
+        for (int i = 0; i < count; i++) {
+            BlockPos immutablePos = posList.get(i).toImmutable();
+            originalMap.putIfAbsent(immutablePos, origList.get(i));
+            finalMap.put(immutablePos, newList.get(i));
+        }
     }
 
     /**

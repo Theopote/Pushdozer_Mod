@@ -365,5 +365,11 @@
   "pushdozer.error.unknown_work_mode": "وضع عمل غير معروف: %s",
   "pushdozer.dimension.radius_x": "نصف القطر X",
   "pushdozer.dimension.radius_z": "نصف القطر Z",
-  "pushdozer.dimension.radius_y": "نصف القطر Y"
+  "pushdozer.dimension.radius_y": "نصف القطر Y",
+  "pushdozer.config.hud_enabled": "Status HUD: %s",
+  "pushdozer.tooltip.hud_enabled": "Show a compact status HUD in the bottom-left corner while holding Pushdozer",
+  "pushdozer.hud.height_prefix": "Y: ",
+  "pushdozer.hud.height_free": "Free",
+  "pushdozer.hud.distance_short": "Dist: %d",
+  "pushdozer.message.brush_size_adjusted": "%s size: %s"
 }

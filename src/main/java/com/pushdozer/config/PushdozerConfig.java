@@ -304,6 +304,15 @@ public class PushdozerConfig {
         notifyListeners();
     }
 
+    public boolean isHudEnabled() {
+        return preview.isHudEnabled();
+    }
+
+    public void setHudEnabled(boolean hudEnabled) {
+        preview.setHudEnabled(hudEnabled);
+        notifyListeners();
+    }
+
     public boolean isBlockBreakable(Block block) {
         return brush.isBlockBreakable(block);
     }

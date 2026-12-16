@@ -365,5 +365,11 @@
   "pushdozer.error.unknown_work_mode": "알 수 없는 작업 모드: %s",
   "pushdozer.dimension.radius_x": "X 반지름",
   "pushdozer.dimension.radius_z": "Z 반지름",
-  "pushdozer.dimension.radius_y": "Y 반지름"
+  "pushdozer.dimension.radius_y": "Y 반지름",
+  "pushdozer.config.hud_enabled": "Status HUD: %s",
+  "pushdozer.tooltip.hud_enabled": "Show a compact status HUD in the bottom-left corner while holding Pushdozer",
+  "pushdozer.hud.height_prefix": "Y: ",
+  "pushdozer.hud.height_free": "Free",
+  "pushdozer.hud.distance_short": "Dist: %d",
+  "pushdozer.message.brush_size_adjusted": "%s size: %s"
 }

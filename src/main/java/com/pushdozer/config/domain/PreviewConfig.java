@@ -8,6 +8,8 @@ public class PreviewConfig {
     private PushdozerConfig.DisplayMode displayMode = PushdozerConfig.DisplayMode.WIREFRAME;
     @Expose
     private int maxOperationDistance = 20;
+    @Expose
+    private boolean hudEnabled = true;
 
     private ConfigChangeNotifier onChange = () -> {};
 
@@ -30,6 +32,15 @@ public class PreviewConfig {
 
     public void setMaxOperationDistance(int distance) {
         this.maxOperationDistance = distance;
+        onChange.onConfigChanged();
+    }
+
+    public boolean isHudEnabled() {
+        return hudEnabled;
+    }
+
+    public void setHudEnabled(boolean hudEnabled) {
+        this.hudEnabled = hudEnabled;
         onChange.onConfigChanged();
     }
 }
