@@ -122,8 +122,15 @@ public final class PushdozerHudOverlay {
         }
 
         String dims = formatBrushDimensions(config, type);
-        return type.getDisplayText().copy()
+        var line = type.getDisplayText().copy()
             .append(Text.literal("  " + dims).formatted(Formatting.AQUA));
+        PushdozerConfig.BrushAnchor anchor = config.getBrushAnchor();
+        if (anchor != null && anchor != PushdozerConfig.BrushAnchor.CENTER) {
+            line.append(Text.literal(" [").formatted(Formatting.DARK_GRAY))
+                .append(anchor.getDisplayText().copy().formatted(Formatting.LIGHT_PURPLE))
+                .append(Text.literal("]").formatted(Formatting.DARK_GRAY));
+        }
+        return line;
     }
 
     public static String formatBrushDimensions(PushdozerConfig config, PushdozerConfig.GeometryType type) {

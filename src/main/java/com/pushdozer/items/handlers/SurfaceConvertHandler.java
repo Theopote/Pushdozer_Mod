@@ -161,6 +161,11 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
         int searchStartY = shape.getMaxY(brushCenter);
         int maxBelowSurfaceDepth = config.getSurfaceConvertMaxBelowSurfaceDepth();
         boolean allowArtificial = config.isConvertArtificialSurfaces();
+        PushdozerConfig.SlopeFilterMode slopeFilter = config.getSurface().getSurfaceConvertSlopeFilter();
+        int slopeAngle = config.getSurface().getSurfaceConvertSlopeAngle();
+        Map<Long, Integer> heightCache = (slopeFilter != PushdozerConfig.SlopeFilterMode.ALL)
+            ? new java.util.HashMap<>()
+            : null;
 
         Map<BlockPos, PlannedSurfaceChange> plannedChanges = new LinkedHashMap<>();
 
@@ -169,6 +174,13 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
                 world, columnXZ, searchStartY, maxBelowSurfaceDepth, allowArtificial);
             if (groundPos == null) {
                 continue;
+            }
+
+            if (slopeFilter != PushdozerConfig.SlopeFilterMode.ALL) {
+                double slopeDeg = estimateColumnSlopeDegrees(world, groundPos, searchStartY, heightCache);
+                if (!matchesSlopeFilter(slopeDeg, slopeFilter, slopeAngle)) {
+                    continue;
+                }
             }
 
             BlockState sourceState = world.getBlockState(groundPos);
@@ -204,6 +216,63 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
         return new SurfaceConvertPlan(
             columns, resolvedSurface, sourceBlock, targetBlock,
             affectedPositions, originalStates, newStates);
+    }
+
+    /**
+     * Computes local terrain slope angle in degrees from the 4 cardinal neighbor heights
+     * using central finite differences.
+     */
+    public static double computeSlopeDegrees(int hEast, int hWest, int hSouth, int hNorth) {
+        double dhdx = (hEast - hWest) / 2.0;
+        double dhdz = (hSouth - hNorth) / 2.0;
+        return Math.toDegrees(Math.atan(Math.hypot(dhdx, dhdz)));
+    }
+
+    public static boolean matchesSlopeFilter(double slopeDegrees,
+                                             PushdozerConfig.SlopeFilterMode mode,
+                                             int thresholdDegrees) {
+        if (mode == null || mode == PushdozerConfig.SlopeFilterMode.ALL) {
+            return true;
+        }
+        return switch (mode) {
+            case ALL -> true;
+            case FLAT_ONLY -> slopeDegrees <= thresholdDegrees;
+            case STEEP_ONLY -> slopeDegrees >= thresholdDegrees;
+        };
+    }
+
+    private static double estimateColumnSlopeDegrees(World world,
+                                                     BlockPos groundPos,
+                                                     int searchStartY,
+                                                     Map<Long, Integer> heightCache) {
+        int cx = groundPos.getX();
+        int cy = groundPos.getY();
+        int cz = groundPos.getZ();
+        heightCache.put(packXZ(cx, cz), cy);
+
+        int hEast = resolveNeighborHeight(world, cx + 1, cz, searchStartY, cy, heightCache);
+        int hWest = resolveNeighborHeight(world, cx - 1, cz, searchStartY, cy, heightCache);
+        int hSouth = resolveNeighborHeight(world, cx, cz + 1, searchStartY, cy, heightCache);
+        int hNorth = resolveNeighborHeight(world, cx, cz - 1, searchStartY, cy, heightCache);
+        return computeSlopeDegrees(hEast, hWest, hSouth, hNorth);
+    }
+
+    private static int resolveNeighborHeight(World world, int x, int z, int searchStartY,
+                                             int fallbackY, Map<Long, Integer> heightCache) {
+        long key = packXZ(x, z);
+        Integer cached = heightCache.get(key);
+        if (cached != null) {
+            return cached;
+        }
+        int startY = Math.max(searchStartY, fallbackY + 8);
+        BlockPos found = TerrainSurfaceQueries.findGroundBlock(world, new BlockPos(x, startY, z));
+        int resolved = (found != null) ? found.getY() : fallbackY;
+        heightCache.put(key, resolved);
+        return resolved;
+    }
+
+    private static long packXZ(int x, int z) {
+        return (((long) x) << 32) ^ (z & 0xffffffffL);
     }
 
     private static void ensureChunksLoaded(World world, Iterable<BlockPos> positions) {

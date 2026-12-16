@@ -33,6 +33,8 @@ public class BrushConfig {
     @Expose
     private PushdozerConfig.GeometryType geometryType = PushdozerConfig.GeometryType.BOX;
     @Expose
+    private PushdozerConfig.BrushAnchor brushAnchor = PushdozerConfig.BrushAnchor.CENTER;
+    @Expose
     private int radius = 5;
     @Expose
     private int length = 5;
@@ -111,6 +113,15 @@ public class BrushConfig {
     public void setGeometryType(PushdozerConfig.GeometryType geometryType) {
         this.geometryType = geometryType;
         this.shape = geometryType.getShapeString();
+        onChange.onConfigChanged();
+    }
+
+    public PushdozerConfig.BrushAnchor getBrushAnchor() {
+        return brushAnchor != null ? brushAnchor : PushdozerConfig.BrushAnchor.CENTER;
+    }
+
+    public void setBrushAnchor(PushdozerConfig.BrushAnchor brushAnchor) {
+        this.brushAnchor = brushAnchor != null ? brushAnchor : PushdozerConfig.BrushAnchor.CENTER;
         onChange.onConfigChanged();
     }
 

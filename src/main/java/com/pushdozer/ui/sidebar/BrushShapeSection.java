@@ -23,6 +23,7 @@ public class BrushShapeSection extends SidebarSection {
     private final SidebarHost host;
     private final PushdozerConfig config;
     private ButtonWidget triggerButton;
+    private ButtonWidget selectedAnchorButton;
 
     public BrushShapeSection(SidebarHost host, PushdozerConfig config) {
         this.host = host;
@@ -52,7 +53,41 @@ public class BrushShapeSection extends SidebarSection {
         currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
 
         currentY = addGeometrySliders(type, contentX, currentY, contentWidth);
+        currentY = addAnchorRow(contentX, currentY, contentWidth);
         return currentY - SidebarStyle.ROW_GAP;
+    }
+
+    private int addAnchorRow(int x, int y, int width) {
+        selectedAnchorButton = null;
+        PushdozerConfig.BrushAnchor currentAnchor = config.getBrushAnchor();
+        PushdozerConfig.BrushAnchor[] anchors = PushdozerConfig.BrushAnchor.values();
+        int gap = SidebarStyle.ROW_GAP;
+        int cellWidth = (width - gap * (anchors.length - 1)) / anchors.length;
+
+        for (int i = 0; i < anchors.length; i++) {
+            PushdozerConfig.BrushAnchor anchor = anchors[i];
+            int bx = x + i * (cellWidth + gap);
+            int bw = (i == anchors.length - 1) ? (width - i * (cellWidth + gap)) : cellWidth;
+            boolean selected = anchor == currentAnchor;
+            Text label = selected ? Text.literal("☑").append(anchor.getDisplayText()) : anchor.getDisplayText();
+
+            ButtonWidget button = ButtonWidget.builder(label, btn -> {
+                if (config.getBrushAnchor() != anchor) {
+                    config.setBrushAnchor(anchor);
+                    PushdozerMod.saveConfig();
+                    host.requestRelayout();
+                    host.getScreen().updatePreview();
+                }
+            })
+                .dimensions(bx, y, bw, SidebarStyle.ROW_HEIGHT)
+                .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.brush_anchor")))
+                .build();
+            widgets.add(button);
+            if (selected) {
+                selectedAnchorButton = button;
+            }
+        }
+        return y + SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
     }
 
     @Override
@@ -76,6 +111,16 @@ public class BrushShapeSection extends SidebarSection {
                 triggerButton.getWidth(),
                 triggerButton.getHeight(),
                 open
+            );
+        }
+        if (selectedAnchorButton != null) {
+            SidebarStyle.drawBorder(
+                context,
+                selectedAnchorButton.getX(),
+                selectedAnchorButton.getY(),
+                selectedAnchorButton.getWidth(),
+                selectedAnchorButton.getHeight(),
+                SidebarStyle.COLOR_SELECTED_BORDER
             );
         }
     }

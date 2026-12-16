@@ -395,5 +395,16 @@
   "pushdozer.message.ramp_start_set": "Ramp start set (%d, %d, %d). Right-click end point.",
   "pushdozer.message.ramp_anchor_cleared": "Ramp start point cleared",
   "pushdozer.message.ramp_too_long": "Ramp points are too far apart (max %d blocks)",
-  "pushdozer.message.ramp_complete": "Ramp built: %d blocks updated"
+  "pushdozer.message.ramp_complete": "Ramp built: %d blocks updated",
+  "pushdozer.surface_convert.slope.all": "All Slopes",
+  "pushdozer.surface_convert.slope.flat_only": "Flat Only",
+  "pushdozer.surface_convert.slope.steep_only": "Steep Only",
+  "pushdozer.config.slope_filter": "Slope Filter",
+  "pushdozer.tooltip.slope_filter": "Filter surface conversion by terrain slope angle for natural grass-on-flats and stone-on-cliffs layering",
+  "pushdozer.config.slope_angle": "Slope Angle: %s°",
+  "pushdozer.tooltip.slope_angle": "Threshold angle between flat ground and steep cliffs (default 35°; 45° is a 1:1 slope)",
+  "pushdozer.brush.anchor.center": "Center",
+  "pushdozer.brush.anchor.bottom": "Bottom",
+  "pushdozer.brush.anchor.top": "Top",
+  "pushdozer.tooltip.brush_anchor": "Vertical alignment of the brush relative to the aimed block (Center / Bottom / Top)"
 }

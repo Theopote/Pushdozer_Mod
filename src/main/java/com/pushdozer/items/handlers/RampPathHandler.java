@@ -70,7 +70,7 @@ public class RampPathHandler implements TerrainToolHandler {
             return;
         }
 
-        BlockPos targetPos = ShapeUtil.getTargetBlockPos(player, config);
+        BlockPos targetPos = ShapeUtil.getRawTargetBlockPos(player, config);
         AnchorPoint existing = anchors.get(playerId);
         if (existing == null || !existing.worldKey().equals(serverWorld.getRegistryKey())) {
             anchors.put(playerId, new AnchorPoint(serverWorld.getRegistryKey(), targetPos.toImmutable()));

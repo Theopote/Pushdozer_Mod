@@ -396,5 +396,16 @@
   "pushdozer.message.ramp_start_set": "已设定坡道起点 (%d, %d, %d)，请右键终点",
   "pushdozer.message.ramp_anchor_cleared": "已清除坡道起点",
   "pushdozer.message.ramp_too_long": "两点距离过远（最大支持 %d 格）",
-  "pushdozer.message.ramp_complete": "坡道生成完成，修改了 %d 个方块"
+  "pushdozer.message.ramp_complete": "坡道生成完成，修改了 %d 个方块",
+  "pushdozer.surface_convert.slope.all": "全部坡度",
+  "pushdozer.surface_convert.slope.flat_only": "仅平缓面",
+  "pushdozer.surface_convert.slope.steep_only": "仅陡峭崖壁",
+  "pushdozer.config.slope_filter": "坡度过滤",
+  "pushdozer.tooltip.slope_filter": "按地表坡度筛选可替换区域，轻松实现平地铺草、陡崖露岩的自然分层",
+  "pushdozer.config.slope_angle": "坡度阈值：%s°",
+  "pushdozer.tooltip.slope_angle": "平缓面与陡坡的分界角度（默认 35°；45° 对应 1:1 斜坡）",
+  "pushdozer.brush.anchor.center": "中心",
+  "pushdozer.brush.anchor.bottom": "贴地",
+  "pushdozer.brush.anchor.top": "顶齐",
+  "pushdozer.tooltip.brush_anchor": "设置笔刷相对瞄准点的垂直对齐方式（中心对齐 / 底部贴地 / 顶部对齐）"
 }

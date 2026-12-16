@@ -87,6 +87,38 @@ public class PushdozerConfig {
         }
     }
 
+    public enum SlopeFilterMode {
+        ALL("pushdozer.surface_convert.slope.all"),
+        FLAT_ONLY("pushdozer.surface_convert.slope.flat_only"),
+        STEEP_ONLY("pushdozer.surface_convert.slope.steep_only");
+
+        private final String translationKey;
+
+        SlopeFilterMode(String translationKey) {
+            this.translationKey = translationKey;
+        }
+
+        public Text getDisplayText() {
+            return Text.translatable(translationKey);
+        }
+    }
+
+    public enum BrushAnchor {
+        CENTER("pushdozer.brush.anchor.center"),
+        BOTTOM("pushdozer.brush.anchor.bottom"),
+        TOP("pushdozer.brush.anchor.top");
+
+        private final String translationKey;
+
+        BrushAnchor(String translationKey) {
+            this.translationKey = translationKey;
+        }
+
+        public Text getDisplayText() {
+            return Text.translatable(translationKey);
+        }
+    }
+
     public enum SmoothVariant {
         STANDARD,
         ADAPTIVE,
@@ -387,6 +419,14 @@ public class PushdozerConfig {
 
     public void setGeometryType(GeometryType geometryType) {
         brush.setGeometryType(geometryType);
+    }
+
+    public BrushAnchor getBrushAnchor() {
+        return brush.getBrushAnchor();
+    }
+
+    public void setBrushAnchor(BrushAnchor brushAnchor) {
+        brush.setBrushAnchor(brushAnchor);
     }
 
     public int getRadius() {

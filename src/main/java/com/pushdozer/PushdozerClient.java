@@ -7,6 +7,7 @@ import com.pushdozer.client.StrokeSessionController;
 import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.items.PushdozerItem;
 import com.pushdozer.network.ClientNetworkHandler;
+import com.pushdozer.render.ElevationPlaneRenderer;
 import com.pushdozer.render.GeometryRenderer;
 import com.pushdozer.shapes.GeometryShape;
 import com.pushdozer.util.ShapeUtil;
@@ -87,10 +88,14 @@ public class PushdozerClient implements ClientModInitializer {
 
         // Use target position instead of geometry center position
         BlockPos targetPos = null;
-        if (MinecraftClient.getInstance().player != null) {
-            targetPos = ShapeUtil.getTargetBlockPos(MinecraftClient.getInstance().player, config);
+        PlayerEntity player = MinecraftClient.getInstance().player;
+        if (player != null) {
+            targetPos = ShapeUtil.getTargetBlockPos(player, config);
         }
         GeometryRenderer.renderGeometryShape(matrices, vertexConsumers, shape, displayMode, targetPos);
+        if (player != null && targetPos != null) {
+            ElevationPlaneRenderer.render(matrices, vertexConsumers, player, config, targetPos);
+        }
 
         if (vertexConsumers instanceof VertexConsumerProvider.Immediate immediate) {
             immediate.draw();

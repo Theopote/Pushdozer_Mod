@@ -631,6 +631,38 @@ public class WorkModeSection extends SidebarSection {
         widgets.add(distributionButton);
         currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
 
+        // Slope filter (Slope Paint) cycling button
+        PushdozerConfig.SlopeFilterMode slopeFilter = config.getSurface().getSurfaceConvertSlopeFilter();
+        CyclingButtonWidget<PushdozerConfig.SlopeFilterMode> slopeFilterButton =
+            CyclingButtonWidget.builder(PushdozerConfig.SlopeFilterMode::getDisplayText)
+                .values(PushdozerConfig.SlopeFilterMode.values())
+                .initially(slopeFilter)
+                .build(
+                    x, currentY, width, SidebarStyle.ROW_HEIGHT,
+                    Text.translatable("pushdozer.config.slope_filter"),
+                    (button, value) -> {
+                        config.getSurface().setSurfaceConvertSlopeFilter(value);
+                        PushdozerMod.saveConfig();
+                        host.requestRelayout();
+                    }
+                );
+        slopeFilterButton.setTooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.slope_filter")));
+        widgets.add(slopeFilterButton);
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+        if (slopeFilter != PushdozerConfig.SlopeFilterMode.ALL) {
+            IntSlider slopeAngleSlider = new IntSlider(
+                x, currentY, width, SidebarStyle.ROW_HEIGHT,
+                "pushdozer.config.slope_angle",
+                10, 80,
+                config.getSurface().getSurfaceConvertSlopeAngle(),
+                angle -> config.getSurface().setSurfaceConvertSlopeAngle(angle)
+            );
+            slopeAngleSlider.setTooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.slope_angle")));
+            widgets.add(slopeAngleSlider);
+            currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+        }
+
         // Allow artificial surfaces toggle
         ButtonWidget artificialButton = ButtonWidget.builder(
             onOffLabel("pushdozer.config.convert_artificial_surfaces", config.isConvertArtificialSurfaces()),

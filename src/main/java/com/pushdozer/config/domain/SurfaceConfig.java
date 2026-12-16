@@ -69,6 +69,10 @@ public class SurfaceConfig {
         PushdozerConfig.SurfaceConvertDistribution.PATCHY;
     @Expose
     private int surfaceConvertMaxBelowSurfaceDepth = 3;
+    @Expose
+    private PushdozerConfig.SlopeFilterMode surfaceConvertSlopeFilter = PushdozerConfig.SlopeFilterMode.ALL;
+    @Expose
+    private int surfaceConvertSlopeAngle = 35;
 
     private ConfigChangeNotifier onChange = () -> {};
 
@@ -198,6 +202,28 @@ public class SurfaceConfig {
         if (surfaceConvertDistribution == null) {
             surfaceConvertDistribution = PushdozerConfig.SurfaceConvertDistribution.PATCHY;
         }
+        if (surfaceConvertSlopeFilter == null) {
+            surfaceConvertSlopeFilter = PushdozerConfig.SlopeFilterMode.ALL;
+        }
+        surfaceConvertSlopeAngle = Math.clamp(surfaceConvertSlopeAngle, 10, 80);
+    }
+
+    public PushdozerConfig.SlopeFilterMode getSurfaceConvertSlopeFilter() {
+        return surfaceConvertSlopeFilter != null ? surfaceConvertSlopeFilter : PushdozerConfig.SlopeFilterMode.ALL;
+    }
+
+    public void setSurfaceConvertSlopeFilter(PushdozerConfig.SlopeFilterMode filter) {
+        this.surfaceConvertSlopeFilter = filter != null ? filter : PushdozerConfig.SlopeFilterMode.ALL;
+        onChange.onConfigChanged();
+    }
+
+    public int getSurfaceConvertSlopeAngle() {
+        return Math.clamp(surfaceConvertSlopeAngle, 10, 80);
+    }
+
+    public void setSurfaceConvertSlopeAngle(int degrees) {
+        this.surfaceConvertSlopeAngle = Math.clamp(degrees, 10, 80);
+        onChange.onConfigChanged();
     }
 
     public boolean isConvertArtificialSurfaces() {
