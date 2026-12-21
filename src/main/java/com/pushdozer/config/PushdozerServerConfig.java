@@ -43,6 +43,12 @@ public class PushdozerServerConfig {
     private boolean requireCreativeMode = false;
     @Expose
     private long operationCooldownMs = 0L;
+    /**
+     * When false (default), excavation cannot remove hardness &lt; 0 blocks even if the
+     * player put them on their personal breakable list (R2-01 / PD-02).
+     */
+    @Expose
+    private boolean allowExcavateUnbreakable = false;
     @Expose
     private boolean whitelistEnabled = false;
     @Expose
@@ -202,6 +208,14 @@ public class PushdozerServerConfig {
 
     public void setMaxBlocksPerOperation(int maxBlocksPerOperation) {
         this.maxBlocksPerOperation = Math.clamp(maxBlocksPerOperation, 0, ABS_MAX_BLOCKS_PER_OPERATION);
+    }
+
+    public boolean isAllowExcavateUnbreakable() {
+        return allowExcavateUnbreakable;
+    }
+
+    public void setAllowExcavateUnbreakable(boolean allowExcavateUnbreakable) {
+        this.allowExcavateUnbreakable = allowExcavateUnbreakable;
     }
 
     public int getMinPermissionLevel() {

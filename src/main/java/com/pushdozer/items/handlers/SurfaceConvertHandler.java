@@ -187,6 +187,9 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
             if (!HeightConstraints.isGroundAllowedForColumnEdit(groundPos.getY(), player, config)) {
                 continue;
             }
+            if (!OperationPermissions.canModifyAt(player, world, groundPos)) {
+                continue;
+            }
 
             if (slopeFilter != PushdozerConfig.SlopeFilterMode.ALL) {
                 double slopeDeg = estimateColumnSlopeDegrees(world, groundPos, searchMaxY, heightCache);

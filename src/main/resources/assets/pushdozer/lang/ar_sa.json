@@ -69,6 +69,7 @@
   "pushdozer.message.operation_denied.undo_conflict": "تعذر التراجع/الإعادة: المنطقة مشغولة أو تغيّرت الكتل.",
   "pushdozer.message.undo_redo.partial.undo": "تم التراجع عن %1$s/%2$s كتلة (بعض المواقع تغيّرت أو غير متاحة)",
   "pushdozer.message.undo_redo.partial.redo": "تمت إعادة %1$s/%2$s كتلة (بعض المواقع تغيّرت أو غير متاحة)",
+  "pushdozer.message.fill_material_replaced": "Selected fill block is not allowed; using stone instead.",
   "pushdozer.message.surface_convert.invalid_materials": "تم تخطي تحويل السطح: لا توجد كتل هدف صالحة في الإعدادات.",
   "pushdozer.config.surface_convert_distribution": "التوزيع: %s",
   "pushdozer.config.convert_artificial_surfaces": "السماح بالأسطح الاصطناعية: %s",
@@ -420,5 +421,5 @@
   "pushdozer.message.operation_denied.adventure_mode": "Cannot modify blocks in adventure mode.",
   "pushdozer.message.operation_denied.spawn_protection": "Cannot modify blocks inside spawn protection or outside the world border.",
   "pushdozer.command.server_config_reload_failed": "Reload failed: server config file is invalid; previous settings were kept.",
-  "pushdozer.command.server_config_reloaded": "Reloaded Pushdozer server config (maxRadius=%d, minOp=%d, cooldown=%dms)"
+  "pushdozer.command.server_config_reloaded": "Reloaded Pushdozer server config (maxRadius=%d, maxBlocks=%d, minOp=%d, cooldown=%dms, excavateUnbreakable=%s)"
 }

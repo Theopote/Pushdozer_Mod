@@ -284,6 +284,10 @@ public class PushdozerGameTest implements CustomTestMethodInvoker {
         runWhenSchedulerIdle(context, 0, () -> {
             ServerWorld world = context.getWorld();
             ServerPlayerEntity player = PushdozerGameTestSupport.createMockServerPlayer(context);
+            // Server must opt in before personal breakable lists can dig unbreakable blocks (R2-01).
+            com.pushdozer.config.PushdozerServerConfig serverCfg = new com.pushdozer.config.PushdozerServerConfig();
+            serverCfg.setAllowExcavateUnbreakable(true);
+            com.pushdozer.config.PushdozerServerConfig.setInstanceForTest(serverCfg);
             PushdozerConfig config = PushdozerGameTestSupport.createExcavationConfig(
                 Blocks.BEDROCK,
                 Blocks.END_PORTAL_FRAME
@@ -300,9 +304,9 @@ public class PushdozerGameTest implements CustomTestMethodInvoker {
 
             context.runAtTick(context.getTick() + 1, () -> {
                 PushdozerGameTestSupport.assertTrue(context, context.getBlockState(bedrockPos).isOf(Blocks.AIR),
-                    "Expected excavation to remove bedrock");
+                    "Expected excavation to remove bedrock when server allows unbreakable dig");
                 PushdozerGameTestSupport.assertTrue(context, context.getBlockState(framePos).isOf(Blocks.AIR),
-                    "Expected excavation to remove end portal frame");
+                    "Expected excavation to remove end portal frame when server allows unbreakable dig");
                 context.complete();
             });
         });

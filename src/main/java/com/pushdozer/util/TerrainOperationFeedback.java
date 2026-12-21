@@ -96,4 +96,11 @@ public final class TerrainOperationFeedback {
             serverPlayer.sendMessage(Text.translatable("pushdozer.message.surface_convert.invalid_materials"), true);
         }
     }
+
+    /** Fill/placement rejected a blocked material and fell back to stone (R2-11). */
+    public static void notifyFillMaterialReplaced(PlayerEntity player) {
+        if (player instanceof ServerPlayerEntity serverPlayer) {
+            serverPlayer.sendMessage(Text.translatable("pushdozer.message.fill_material_replaced"), true);
+        }
+    }
 }

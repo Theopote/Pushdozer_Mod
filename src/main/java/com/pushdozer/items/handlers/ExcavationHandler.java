@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import com.pushdozer.PushdozerMod;
 import com.pushdozer.network.NetworkManager;
 import com.pushdozer.config.PushdozerConfig;
+import com.pushdozer.config.PushdozerServerConfig;
 import com.pushdozer.shapes.GeometryShape;
 import com.pushdozer.util.BlockSafetyPolicy;
 import com.pushdozer.util.OperationPermissions;
@@ -158,16 +159,19 @@ public class ExcavationHandler implements TerrainToolHandler {
 
     /**
      * 检查方块是否可以挖掘.
-     * Explicit breakable whitelist may include unbreakable blocks (bedrock, etc.);
-     * that is intentional for excavation. Block entities stay blocked (no NBT undo).
+     * Personal breakable list may name unbreakable blocks, but the server must opt in
+     * via {@code allowExcavateUnbreakable} (R2-01). Block entities stay blocked (no NBT undo).
      */
     private boolean isValidBreakTarget(BlockState state, World world, BlockPos pos, PushdozerConfig config) {
         if (world.isAir(pos)) {
             return false;
         }
 
-        // PD-05: containers / TE blocks still need NBT-aware undo; unbreakable is OK if whitelisted.
         if (BlockSafetyPolicy.hasBlockEntity(state)) {
+            return false;
+        }
+        if (BlockSafetyPolicy.isUnbreakable(state)
+            && !PushdozerServerConfig.getInstance().isAllowExcavateUnbreakable()) {
             return false;
         }
 

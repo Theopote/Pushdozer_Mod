@@ -96,8 +96,10 @@ public class PushdozerMod implements ModInitializer {
                         ctx.getSource().sendFeedback(
                             () -> Text.translatable("pushdozer.command.server_config_reloaded",
                                 cfg.getMaxBrushRadius(),
+                                cfg.getMaxBlocksPerOperation(),
                                 cfg.getMinPermissionLevel(),
-                                cfg.getOperationCooldownMs()),
+                                cfg.getOperationCooldownMs(),
+                                cfg.isAllowExcavateUnbreakable()),
                             true
                         );
                         return 1;

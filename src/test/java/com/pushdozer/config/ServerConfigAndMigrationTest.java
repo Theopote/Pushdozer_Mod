@@ -26,6 +26,18 @@ class ServerConfigAndMigrationTest extends PushdozerTestBase {
     }
 
     @Test
+    void serverConfig_defaultsDisallowExcavateUnbreakable() {
+        PushdozerServerConfig cfg = new PushdozerServerConfig();
+        assertFalse(cfg.isAllowExcavateUnbreakable());
+        assertEquals(PushdozerServerConfig.DEFAULT_MAX_BLOCKS_PER_OPERATION, cfg.getMaxBlocksPerOperation());
+
+        PushdozerServerConfig fromJson = PushdozerServerConfig.fromJson(
+            "{\"allowExcavateUnbreakable\":true,\"maxBlocksPerOperation\":1000}");
+        assertTrue(fromJson.isAllowExcavateUnbreakable());
+        assertEquals(1000, fromJson.getMaxBlocksPerOperation());
+    }
+
+    @Test
     void legacySmoothWorkModes_migrateCleanlyFromJson() {
         PushdozerConfig raise = PushdozerConfig.fromJson("{\"workMode\":\"SMOOTH_RAISE\"}");
         assertEquals(PushdozerConfig.WorkMode.SMOOTH, raise.getWorkMode());

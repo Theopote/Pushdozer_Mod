@@ -62,6 +62,9 @@ public class FluidFillHandler implements TerrainToolHandler {
             if (!WorldBounds.isLoadedBuildablePos(serverWorld, pos)) {
                 continue;
             }
+            if (!OperationPermissions.canModifyAt(player, world, pos)) {
+                continue;
+            }
             BlockState current = serverWorld.getBlockState(pos);
             BlockState target = computeTargetState(current, pos.getY(), surfaceY, operation, fluidType);
             if (target != null && !target.equals(current)) {

@@ -152,6 +152,9 @@ public class RampPathHandler implements TerrainToolHandler {
             if (!WorldBounds.isLoadedBuildablePos(serverWorld, surfacePos)) {
                 continue;
             }
+            if (!OperationPermissions.canModifyAt(player, world, surfacePos)) {
+                continue;
+            }
 
             Block surfaceBlock = resolveSurfaceBlock(serverWorld, surfacePos, col.isCore(), useSpecificBlock, specificBlock);
             BlockState surfaceState = surfaceBlock.getDefaultState();
@@ -315,7 +318,8 @@ public class RampPathHandler implements TerrainToolHandler {
         if (isCore && useSpecificBlock && BlockSafetyPolicy.isAllowedFillBlock(specificBlock)) {
             return specificBlock;
         }
-        return TerrainBlockSelector.getNaturalTerrainBlock(pos, world);
+        Block natural = TerrainBlockSelector.getNaturalTerrainBlock(pos, world);
+        return BlockSafetyPolicy.isAllowedFillBlock(natural) ? natural : Blocks.STONE;
     }
 
     private static BlockState resolveSubsurfaceState(Block surfaceBlock) {
@@ -324,6 +328,9 @@ public class RampPathHandler implements TerrainToolHandler {
         }
         if (surfaceBlock == Blocks.SAND || surfaceBlock == Blocks.RED_SAND) {
             return surfaceBlock == Blocks.RED_SAND ? Blocks.RED_SANDSTONE.getDefaultState() : Blocks.SANDSTONE.getDefaultState();
+        }
+        if (!BlockSafetyPolicy.isAllowedFillBlock(surfaceBlock)) {
+            return Blocks.STONE.getDefaultState();
         }
         return surfaceBlock.getDefaultState();
     }

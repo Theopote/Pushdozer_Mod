@@ -85,6 +85,7 @@
   "pushdozer.hud.ramp_need_start": "set start",
   "pushdozer.command.server_config_reload_failed": "Reload failed: server config file is invalid; previous settings were kept.",
   "pushdozer.message.surface_convert.invalid_materials": "Surface convert skipped: no valid target blocks in configuration.",
+  "pushdozer.message.fill_material_replaced": "Selected fill block is not allowed; using stone instead.",
   "pushdozer.config.surface_convert_distribution": "Distribution: %s",
   "pushdozer.config.convert_artificial_surfaces": "Allow artificial surfaces: %s",
   "pushdozer.surface_convert.distribution.patchy": "Natural patches",
@@ -431,5 +432,5 @@
   "pushdozer.message.operation_denied.no_permission": "You do not have permission to use Pushdozer on this server",
   "pushdozer.message.operation_denied.not_whitelisted": "You are not on the Pushdozer server whitelist",
   "pushdozer.message.operation_denied.cooldown": "Please wait %ss before using Pushdozer again",
-  "pushdozer.command.server_config_reloaded": "Reloaded Pushdozer server config (maxRadius=%d, minOp=%d, cooldown=%dms)"
+  "pushdozer.command.server_config_reloaded": "Reloaded Pushdozer server config (maxRadius=%d, maxBlocks=%d, minOp=%d, cooldown=%dms, excavateUnbreakable=%s)"
 }

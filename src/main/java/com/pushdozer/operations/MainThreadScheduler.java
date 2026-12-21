@@ -27,7 +27,13 @@ public final class MainThreadScheduler {
             return;
         }
         ServerTickEvents.END_SERVER_TICK.register(MainThreadScheduler::onEndServerTick);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> clear());
         registered = true;
+    }
+
+    /** Drop pending work on server stop so tasks cannot run against a new session (R2-05). */
+    public static void clear() {
+        NEXT_TICK.clear();
     }
 
     /**
@@ -68,7 +74,7 @@ public final class MainThreadScheduler {
 
     /** Test hook: drop pending work without running it. */
     public static void clearForTest() {
-        NEXT_TICK.clear();
+        clear();
     }
 
     public static int pendingCountForTest() {

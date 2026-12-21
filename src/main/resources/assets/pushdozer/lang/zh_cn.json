@@ -85,6 +85,7 @@
   "pushdozer.hud.ramp_need_start": "待设起点",
   "pushdozer.command.server_config_reload_failed": "重载失败：服务端配置文件无效，已保留当前配置。",
   "pushdozer.message.surface_convert.invalid_materials": "表层转换已跳过：配置中没有有效的目标方块。",
+  "pushdozer.message.fill_material_replaced": "所选填充方块不允许使用，已改用石头。",
   "pushdozer.config.surface_convert_distribution": "分布模式：%s",
   "pushdozer.config.convert_artificial_surfaces": "允许转换人工方块：%s",
   "pushdozer.surface_convert.distribution.patchy": "自然斑块",
@@ -432,5 +433,5 @@
   "pushdozer.message.operation_denied.no_permission": "你没有权限在服务器上使用推土机",
   "pushdozer.message.operation_denied.not_whitelisted": "你不在推土机服务器白名单中",
   "pushdozer.message.operation_denied.cooldown": "操作过于频繁，请等待 %s 秒",
-  "pushdozer.command.server_config_reloaded": "已重载推土机服务端配置（最大半径=%d，最低权限=%d，冷却=%dms）"
+  "pushdozer.command.server_config_reloaded": "已重载推土机服务端配置（最大半径=%d，单次上限=%d，最低权限=%d，冷却=%dms，允许挖不可破坏=%s）"
 }

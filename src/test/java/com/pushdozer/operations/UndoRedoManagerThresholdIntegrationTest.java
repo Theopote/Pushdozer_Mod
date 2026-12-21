@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -83,6 +84,10 @@ class UndoRedoManagerThresholdIntegrationTest extends PushdozerTestBase {
         ServerPlayerEntity player = mock(ServerPlayerEntity.class);
         when(player.getUuid()).thenReturn(UUID.randomUUID());
         when(player.getName()).thenReturn(net.minecraft.text.Text.literal("test"));
+        when(world.canEntityModifyAt(eq(player), any())).thenReturn(true);
+        net.minecraft.entity.player.PlayerAbilities abilities = new net.minecraft.entity.player.PlayerAbilities();
+        abilities.allowModifyWorld = true;
+        when(player.getAbilities()).thenReturn(abilities);
 
         AtomicBoolean finished = new AtomicBoolean(false);
         manager.executeUndoRedoAction(actionOfSize(4095), player, world, true, ok -> finished.set(true));
@@ -106,6 +111,10 @@ class UndoRedoManagerThresholdIntegrationTest extends PushdozerTestBase {
         ServerPlayerEntity player = mock(ServerPlayerEntity.class);
         when(player.getUuid()).thenReturn(UUID.randomUUID());
         when(player.getName()).thenReturn(net.minecraft.text.Text.literal("test"));
+        when(world.canEntityModifyAt(eq(player), any())).thenReturn(true);
+        net.minecraft.entity.player.PlayerAbilities abilities = new net.minecraft.entity.player.PlayerAbilities();
+        abilities.allowModifyWorld = true;
+        when(player.getAbilities()).thenReturn(abilities);
 
         AtomicBoolean finished = new AtomicBoolean(false);
         manager.executeUndoRedoAction(actionOfSize(4096), player, world, true, ok -> finished.set(true));

@@ -69,6 +69,7 @@
   "pushdozer.message.operation_denied.undo_conflict": "Tidak dapat membatalkan/mengulang: area sibuk atau blok berubah.",
   "pushdozer.message.undo_redo.partial.undo": "Dibatalkan %1$s/%2$s blok (beberapa posisi berubah atau tidak tersedia)",
   "pushdozer.message.undo_redo.partial.redo": "Diulang %1$s/%2$s blok (beberapa posisi berubah atau tidak tersedia)",
+  "pushdozer.message.fill_material_replaced": "Selected fill block is not allowed; using stone instead.",
   "pushdozer.message.surface_convert.invalid_materials": "Konversi permukaan dilewati: tidak ada blok target valid dalam konfigurasi.",
   "pushdozer.config.surface_convert_distribution": "Distribusi: %s",
   "pushdozer.config.convert_artificial_surfaces": "Izinkan permukaan buatan: %s",
@@ -420,5 +421,5 @@
   "pushdozer.message.operation_denied.adventure_mode": "Cannot modify blocks in adventure mode.",
   "pushdozer.message.operation_denied.spawn_protection": "Cannot modify blocks inside spawn protection or outside the world border.",
   "pushdozer.command.server_config_reload_failed": "Reload failed: server config file is invalid; previous settings were kept.",
-  "pushdozer.command.server_config_reloaded": "Reloaded Pushdozer server config (maxRadius=%d, minOp=%d, cooldown=%dms)"
+  "pushdozer.command.server_config_reloaded": "Reloaded Pushdozer server config (maxRadius=%d, maxBlocks=%d, minOp=%d, cooldown=%dms, excavateUnbreakable=%s)"
 }

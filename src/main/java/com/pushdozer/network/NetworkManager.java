@@ -137,12 +137,14 @@ public class NetworkManager {
         });
     }
 
-    /** PD-09: drop undo on world unload / server stop so leftover stacks cannot cross sessions. */
+    /** PD-09 / R2-05: drop undo and next-tick work on unload / stop so leftover state cannot cross sessions. */
     private static void registerLifecycleEvents() {
         ServerWorldEvents.UNLOAD.register((server, world) ->
             UndoRedoService.getInstance().clearWorld(world.getRegistryKey()));
-        ServerLifecycleEvents.SERVER_STOPPING.register(server ->
-            UndoRedoService.getInstance().clearAll());
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            UndoRedoService.getInstance().clearAll();
+            com.pushdozer.operations.MainThreadScheduler.clear();
+        });
     }
     
     /**

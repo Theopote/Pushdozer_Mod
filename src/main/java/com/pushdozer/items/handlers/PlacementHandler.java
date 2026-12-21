@@ -96,6 +96,7 @@ public class PlacementHandler implements TerrainToolHandler {
         Block resolvedFill = applyBlockReplacementRules(fillBlock);
         if (!BlockSafetyPolicy.isAllowedFillBlock(resolvedFill)) {
             resolvedFill = Blocks.STONE;
+            TerrainOperationFeedback.notifyFillMaterialReplaced(player);
         }
         BlockState fillState = resolvedFill.getDefaultState();
         List<BlockPos> filtered = new ArrayList<>();
@@ -175,6 +176,7 @@ public class PlacementHandler implements TerrainToolHandler {
         Block naturalBlock = naturalMode ? config.getSelectedNaturalBlock() : null;
         if (naturalMode && !BlockSafetyPolicy.isAllowedFillBlock(naturalBlock)) {
             naturalBlock = Blocks.STONE;
+            TerrainOperationFeedback.notifyFillMaterialReplaced(player);
         }
 
         for (NavigableMap<Integer, BlockPos> column : columns.values()) {

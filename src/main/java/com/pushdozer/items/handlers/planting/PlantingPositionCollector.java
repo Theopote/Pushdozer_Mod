@@ -5,6 +5,7 @@ import com.pushdozer.items.handlers.planting.model.PlantingPosition;
 import com.pushdozer.items.handlers.vegetation.PlantBlockClassifier;
 import com.pushdozer.shapes.GeometryShape;
 import com.pushdozer.util.HeightConstraints;
+import com.pushdozer.util.OperationPermissions;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -109,6 +110,7 @@ public class PlantingPositionCollector {
                     }
 
                     if (!densitySampler.shouldPlantHere(candidate)) continue;
+                    if (!OperationPermissions.canModifyAt(player, world, candidate)) continue;
                     positions.add(new PlantingPosition(candidate, plantType));
                     break; // 每列最多一个
                 }
@@ -145,6 +147,7 @@ public class PlantingPositionCollector {
                     boolean passPrecheck = canPlantAtOptimized(currentState, world.getBlockState(treeCenter));
                     if (!passPrecheck) continue;
                     if (!densitySampler.shouldPlantHere(placePos)) continue;
+                    if (!OperationPermissions.canModifyAt(player, world, placePos)) continue;
                     positions.add(new PlantingPosition(treeCenter, plantType));
                 } else {
                     BlockPos candidate = topState.isReplaceable() ? topPos : topPos.up();
@@ -152,6 +155,7 @@ public class PlantingPositionCollector {
                     boolean passPrecheck = canPlantAtOptimized(currentState, world.getBlockState(candidate.down()));
                     if (!passPrecheck) continue;
                     if (!densitySampler.shouldPlantHere(candidate)) continue;
+                    if (!OperationPermissions.canModifyAt(player, world, candidate)) continue;
                     positions.add(new PlantingPosition(candidate, plantType));
                 }
 

@@ -1,6 +1,7 @@
 package com.pushdozer.operations;
 
 import com.pushdozer.util.ExceptionPolicy;
+import com.pushdozer.util.OperationPermissions;
 import com.pushdozer.util.TerrainOperationFeedback;
 import com.pushdozer.util.WorldBounds;
 import net.minecraft.entity.player.PlayerEntity;
@@ -290,7 +291,8 @@ public class UndoRedoManager {
             return;
         }
 
-        ValidatedUndoTargets validated = validateUndoTargets(serverWorld, positions, originalStates, newStates, isUndo);
+        ValidatedUndoTargets validated = validateUndoTargets(
+            serverWorld, player, positions, originalStates, newStates, isUndo);
         if (validated.skippedUnavailable() > 0) {
             LOGGER.debug("Position validation skipped {} unavailable positions", validated.skippedUnavailable());
         }
@@ -342,7 +344,8 @@ public class UndoRedoManager {
                                         int skippedUnavailable, int skippedConflict) {
     }
 
-    private static ValidatedUndoTargets validateUndoTargets(ServerWorld serverWorld, List<BlockPos> positions,
+    private static ValidatedUndoTargets validateUndoTargets(ServerWorld serverWorld, PlayerEntity player,
+                                                            List<BlockPos> positions,
                                                             List<BlockState> originalStates, List<BlockState> newStates,
                                                             boolean isUndo) {
         List<BlockPos> validPositions = new ArrayList<>(positions.size());
@@ -353,6 +356,10 @@ public class UndoRedoManager {
         for (int i = 0; i < positions.size(); i++) {
             BlockPos pos = positions.get(i);
             if (!WorldBounds.isLoadedBuildablePos(serverWorld, pos)) {
+                skippedUnavailable++;
+                continue;
+            }
+            if (!OperationPermissions.canModifyAt(player, serverWorld, pos)) {
                 skippedUnavailable++;
                 continue;
             }

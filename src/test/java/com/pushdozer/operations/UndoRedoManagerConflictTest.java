@@ -80,6 +80,10 @@ class UndoRedoManagerConflictTest extends PushdozerTestBase {
         ServerPlayerEntity player = mock(ServerPlayerEntity.class);
         when(player.getUuid()).thenReturn(UUID.randomUUID());
         when(player.getName()).thenReturn(net.minecraft.text.Text.literal("test"));
+        when(world.canEntityModifyAt(eq(player), any())).thenReturn(true);
+        net.minecraft.entity.player.PlayerAbilities abilities = new net.minecraft.entity.player.PlayerAbilities();
+        abilities.allowModifyWorld = true;
+        when(player.getAbilities()).thenReturn(abilities);
         AtomicBoolean finished = new AtomicBoolean(false);
         manager.executeUndoRedoAction(action, player, world, true, ok -> finished.set(true));
 
@@ -114,6 +118,10 @@ class UndoRedoManagerConflictTest extends PushdozerTestBase {
         ServerPlayerEntity player = mock(ServerPlayerEntity.class);
         when(player.getUuid()).thenReturn(UUID.randomUUID());
         when(player.getName()).thenReturn(net.minecraft.text.Text.literal("test"));
+        when(world.canEntityModifyAt(eq(player), any())).thenReturn(true);
+        net.minecraft.entity.player.PlayerAbilities abilities = new net.minecraft.entity.player.PlayerAbilities();
+        abilities.allowModifyWorld = true;
+        when(player.getAbilities()).thenReturn(abilities);
 
         AtomicBoolean success = new AtomicBoolean(true);
         manager.executeUndoRedoAction(action, player, world, true, success::set);

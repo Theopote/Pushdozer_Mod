@@ -5,6 +5,7 @@ import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.items.handlers.shoreline.model.ShorelineResult;
 import com.pushdozer.items.handlers.shoreline.model.ShorelineTransition;
 import com.pushdozer.shapes.GeometryShape;
+import com.pushdozer.util.OperationPermissions;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.BlockPos;
@@ -102,6 +103,9 @@ public class ShorelineTransitionPlanner {
         for (ShorelineTransition transition : transitions.values()) {
             if (transition.isValid() && isValidHeightForShorelineProcess(transition.pos, player)) {
                 if (!edgeFinder.isChunkLoaded(world, transition.pos)) {
+                    continue;
+                }
+                if (!OperationPermissions.canModifyAt(player, world, transition.pos)) {
                     continue;
                 }
 

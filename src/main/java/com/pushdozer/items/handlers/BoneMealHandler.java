@@ -66,7 +66,9 @@ public class BoneMealHandler implements TerrainToolHandler {
         }
 
         // One fertilizable surface cell per XZ column inside the brush (PD-21).
-        List<BlockPos> targetPositions = collectBoneMealTargets(serverWorld, shape);
+        List<BlockPos> targetPositions = collectBoneMealTargets(serverWorld, shape).stream()
+            .filter(pos -> OperationPermissions.canModifyAt(player, world, pos))
+            .toList();
         if (targetPositions.isEmpty()) {
             return;
         }

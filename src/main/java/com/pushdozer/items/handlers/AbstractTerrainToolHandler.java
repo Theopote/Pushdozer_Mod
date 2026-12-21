@@ -335,7 +335,7 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
                                    int targetHeight, List<BlockPos> affectedPositions,
                                    List<BlockState> originalStates, List<BlockState> newStates) {
         int currentHeight = column.originalHeight();
-        BlockState fillState = column.mainBlockState();
+        BlockState fillState = sanitizeRaiseFillState(column.mainBlockState());
 
         // Clamp target height to valid world range
         int clampedTargetHeight = WorldBounds.clampBuildableY(world, targetHeight);
@@ -386,6 +386,16 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
                 }
             }
         }
+    }
+
+    /**
+     * Raising must not clone bedrock / chests / technical blocks from the column top (R2-08).
+     */
+    private static BlockState sanitizeRaiseFillState(BlockState groundState) {
+        if (groundState == null || !BlockSafetyPolicy.isAllowedFillBlock(groundState.getBlock())) {
+            return Blocks.STONE.getDefaultState();
+        }
+        return groundState;
     }
 
     /**

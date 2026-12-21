@@ -69,6 +69,7 @@
   "pushdozer.message.operation_denied.undo_conflict": "Impossible d'annuler/rétablir : zone occupée ou blocs modifiés.",
   "pushdozer.message.undo_redo.partial.undo": "Annulé %1$s/%2$s blocs (certaines positions ont changé ou sont indisponibles)",
   "pushdozer.message.undo_redo.partial.redo": "Rétabli %1$s/%2$s blocs (certaines positions ont changé ou sont indisponibles)",
+  "pushdozer.message.fill_material_replaced": "Selected fill block is not allowed; using stone instead.",
   "pushdozer.message.surface_convert.invalid_materials": "Conversion de surface ignorée : aucun bloc cible valide dans la configuration.",
   "pushdozer.config.surface_convert_distribution": "Distribution : %s",
   "pushdozer.config.convert_artificial_surfaces": "Autoriser les surfaces artificielles : %s",
@@ -420,5 +421,5 @@
   "pushdozer.message.operation_denied.adventure_mode": "Cannot modify blocks in adventure mode.",
   "pushdozer.message.operation_denied.spawn_protection": "Cannot modify blocks inside spawn protection or outside the world border.",
   "pushdozer.command.server_config_reload_failed": "Reload failed: server config file is invalid; previous settings were kept.",
-  "pushdozer.command.server_config_reloaded": "Reloaded Pushdozer server config (maxRadius=%d, minOp=%d, cooldown=%dms)"
+  "pushdozer.command.server_config_reloaded": "Reloaded Pushdozer server config (maxRadius=%d, maxBlocks=%d, minOp=%d, cooldown=%dms, excavateUnbreakable=%s)"
 }

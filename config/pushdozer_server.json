@@ -1,8 +1,10 @@
 {
   "maxBrushRadius": 64,
+  "maxBlocksPerOperation": 250000,
   "minPermissionLevel": 0,
   "requireCreativeMode": false,
   "operationCooldownMs": 0,
+  "allowExcavateUnbreakable": false,
   "whitelistEnabled": false,
   "allowedPlayers": [],
   "disabledWorkModes": []
