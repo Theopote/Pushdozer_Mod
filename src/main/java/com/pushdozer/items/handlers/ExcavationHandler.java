@@ -9,6 +9,7 @@ import com.pushdozer.PushdozerMod;
 import com.pushdozer.network.NetworkManager;
 import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.shapes.GeometryShape;
+import com.pushdozer.util.BlockSafetyPolicy;
 import com.pushdozer.util.OperationPermissions;
 import com.pushdozer.util.ShapeUtil;
 import com.pushdozer.util.TerrainOperationFeedback;
@@ -48,6 +49,11 @@ public class ExcavationHandler implements TerrainToolHandler {
         }
 
         if (!OperationPermissions.checkForTerrainOperation(player, world, config)) {
+            return List.of();
+        }
+
+        if (config.getBreakableBlocks().isEmpty()) {
+            TerrainOperationFeedback.notifyEmptyBreakableList(player);
             return List.of();
         }
 
@@ -151,6 +157,10 @@ public class ExcavationHandler implements TerrainToolHandler {
      */
     private boolean isValidBreakTarget(BlockState state, World world, BlockPos pos, PushdozerConfig config) {
         if (world.isAir(pos)) {
+            return false;
+        }
+
+        if (BlockSafetyPolicy.isProtectedFromBreak(state)) {
             return false;
         }
 

@@ -4,6 +4,7 @@ import com.pushdozer.PushdozerMod;
 import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.items.handlers.terrain.TerrainSurfaceQueries;
 import com.pushdozer.shapes.GeometryShape;
+import com.pushdozer.util.BlockSafetyPolicy;
 import com.pushdozer.util.PositionRandom;
 import com.pushdozer.util.OperationPermissions;
 import com.pushdozer.util.ShapeUtil;
@@ -348,12 +349,12 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
                 }
             }
         } else if (clampedTargetHeight < currentHeight) {
-            // Lower height
+            // Lower height — skip unbreakable blocks and block entities (no NBT undo)
             for (int y = currentHeight; y > clampedTargetHeight; y--) {
                 BlockPos pos = new BlockPos(columnXZ.getX(), y, columnXZ.getZ());
                 BlockState originalState = world.getBlockState(pos);
 
-                if (!world.isAir(pos)) {
+                if (!world.isAir(pos) && !BlockSafetyPolicy.isProtectedFromBreak(originalState)) {
                     affectedPositions.add(pos);
                     originalStates.add(originalState);
                     newStates.add(Blocks.AIR.getDefaultState());

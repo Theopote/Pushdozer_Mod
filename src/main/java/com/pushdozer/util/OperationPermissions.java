@@ -44,6 +44,16 @@ public final class OperationPermissions {
         return checkCooldown(player, serverConfig);
     }
 
+    /**
+     * Undo/redo access check: whitelist / creative / permission level only (no brush or cooldown).
+     */
+    public static boolean checkForUndoRedo(PlayerEntity player, World world) {
+        if (world.getServer() != null && world.getServer().isSingleplayer()) {
+            return true;
+        }
+        return checkPlayerAccess(player, PushdozerServerConfig.getInstance());
+    }
+
     public static boolean checkBrushRadius(ServerPlayerEntity player, int radius) {
         return checkBrushSize(player, radius, PushdozerServerConfig.getInstance());
     }

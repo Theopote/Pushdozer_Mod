@@ -6,6 +6,7 @@ import com.pushdozer.operations.BlockOperation;
 import com.pushdozer.operations.UndoAction;
 import com.pushdozer.operations.VegetationOperation;
 import com.pushdozer.shapes.GeometryShape;
+import com.pushdozer.util.OperationPermissions;
 import com.pushdozer.util.ShapeUtil;
 import com.pushdozer.util.TerrainOperationFeedback;
 
@@ -50,6 +51,10 @@ public class BoneMealHandler implements TerrainToolHandler {
      */
     public void handleBoneMeal(PlayerEntity player, World world, PushdozerConfig config) {
         if (world.isClient() || !(world instanceof ServerWorld serverWorld)) {
+            return;
+        }
+
+        if (!OperationPermissions.checkForTerrainOperation(player, world, config)) {
             return;
         }
 

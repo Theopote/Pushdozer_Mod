@@ -57,10 +57,23 @@ public class PushdozerServerConfig {
         return instance;
     }
 
-    public static PushdozerServerConfig reload() {
-        PushdozerServerConfig loaded = load();
-        instance = loaded;
-        return loaded;
+    /**
+     * Reloads from disk. On parse failure keeps the previous instance and returns empty
+     * so commands can report failure instead of silently resetting to open defaults.
+     */
+    public static java.util.Optional<PushdozerServerConfig> reload() {
+        PushdozerServerConfig previous = instance;
+        try {
+            PushdozerServerConfig loaded = loadStrict();
+            instance = loaded;
+            return java.util.Optional.of(loaded);
+        } catch (RuntimeException e) {
+            PushdozerMod.LOGGER.error("Failed to reload {}; keeping previous server config", FILE_NAME, e);
+            if (previous != null) {
+                instance = previous;
+            }
+            return java.util.Optional.empty();
+        }
     }
 
     /**
@@ -95,14 +108,32 @@ public class PushdozerServerConfig {
     }
 
     public static PushdozerServerConfig load() {
-        PushdozerServerConfig cfg = null;
+        try {
+            return loadStrict();
+        } catch (RuntimeException e) {
+            PushdozerMod.LOGGER.error("Failed to load {}; using defaults", FILE_NAME, e);
+            PushdozerServerConfig cfg = new PushdozerServerConfig();
+            cfg.normalize();
+            return cfg;
+        }
+    }
+
+    /**
+     * Loads server config from disk. Throws if an existing file cannot be parsed,
+     * so reload can keep the previous in-memory config (fail-visible).
+     */
+    public static PushdozerServerConfig loadStrict() {
         File configFile = resolveConfigFile();
+        PushdozerServerConfig cfg = null;
 
         if (configFile != null && configFile.exists()) {
             try (FileReader reader = new FileReader(configFile)) {
                 cfg = GSON.fromJson(reader, PushdozerServerConfig.class);
             } catch (IOException | JsonSyntaxException e) {
-                PushdozerMod.LOGGER.error("Failed to load {}", FILE_NAME, e);
+                throw new IllegalStateException("Failed to parse " + FILE_NAME, e);
+            }
+            if (cfg == null) {
+                throw new IllegalStateException(FILE_NAME + " parsed to null");
             }
         }
 

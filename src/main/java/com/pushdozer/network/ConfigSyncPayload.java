@@ -53,6 +53,10 @@ public record ConfigSyncPayload(byte[] configJsonUtf8) implements CustomPayload 
         return PushdozerConfig.fromJson(configJson());
     }
 
+    public java.util.Optional<PushdozerConfig> tryToConfig() {
+        return PushdozerConfig.tryFromJson(configJson());
+    }
+
     private static byte[] encodeJson(String json) {
         if (json == null) {
             json = "";

@@ -14,6 +14,7 @@ import com.pushdozer.operations.AppliedChangeResult;
 import com.pushdozer.operations.BlockOperation;
 import com.pushdozer.operations.UndoAction;
 import com.pushdozer.shapes.GeometryShape;
+import com.pushdozer.util.OperationPermissions;
 import com.pushdozer.util.ShapeUtil;
 import com.pushdozer.util.TerrainOperationFeedback;
 import net.minecraft.block.BlockState;
@@ -84,6 +85,10 @@ public class ShorelineProcessHandler implements TerrainToolHandler {
         validateConfig(config);
 
         if (world.isClient()) {
+            return;
+        }
+
+        if (!OperationPermissions.checkForTerrainOperation(player, world, config)) {
             return;
         }
 

@@ -1,6 +1,7 @@
 package com.pushdozer.items.handlers.surface;
 
 import com.pushdozer.tags.PushdozerBlockTags;
+import com.pushdozer.util.BlockSafetyPolicy;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -120,6 +121,9 @@ public final class NaturalTerrainClassifier {
 
     public static boolean isValidTargetBlock(Block block) {
         if (block == null || block == Blocks.AIR) {
+            return false;
+        }
+        if (!BlockSafetyPolicy.isAllowedFillBlock(block)) {
             return false;
         }
         BlockState defaultState = block.getDefaultState();

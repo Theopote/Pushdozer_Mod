@@ -12,6 +12,7 @@ import com.pushdozer.operations.BlockOperation;
 import com.pushdozer.operations.UndoAction;
 import com.pushdozer.operations.VegetationOperation;
 import com.pushdozer.shapes.GeometryShape;
+import com.pushdozer.util.OperationPermissions;
 import com.pushdozer.util.ShapeUtil;
 import com.pushdozer.util.TerrainOperationFeedback;
 import net.minecraft.entity.player.PlayerEntity;
@@ -38,6 +39,10 @@ public class BatchPlantHandler implements TerrainToolHandler {
 
     public void handleBatchPlant(PlayerEntity player, World world, PushdozerConfig config) {
         if (world.isClient() || !(world instanceof ServerWorld serverWorld)) return;
+
+        if (!OperationPermissions.checkForTerrainOperation(player, world, config)) {
+            return;
+        }
 
         BlockPos basePos = ShapeUtil.getTargetBlockPos(player, config);
         GeometryShape shape = ShapeUtil.createShape(player, config, basePos);

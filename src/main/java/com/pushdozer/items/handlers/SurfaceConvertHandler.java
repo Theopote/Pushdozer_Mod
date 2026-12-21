@@ -10,6 +10,7 @@ import com.pushdozer.items.handlers.vegetation.PlantBlockClassifier;
 import com.pushdozer.operations.BlockOperation;
 import com.pushdozer.operations.UndoAction;
 import com.pushdozer.shapes.GeometryShape;
+import com.pushdozer.util.OperationPermissions;
 import com.pushdozer.util.ShapeUtil;
 import com.pushdozer.util.TerrainOperationFeedback;
 import net.minecraft.block.Block;
@@ -47,6 +48,10 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
 
     public void handleSurfaceConvert(PlayerEntity player, World world, PushdozerConfig config) {
         if (world.isClient()) {
+            return;
+        }
+
+        if (!OperationPermissions.checkForTerrainOperation(player, world, config)) {
             return;
         }
 

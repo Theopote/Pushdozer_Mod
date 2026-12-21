@@ -77,12 +77,18 @@ public class PushdozerMod implements ModInitializer {
                 .requires(source -> source.hasPermissionLevel(2))
                 .then(CommandManager.literal("reload")
                     .executes(ctx -> {
-                        PushdozerServerConfig reloaded = PushdozerServerConfig.reload();
+                        var reloaded = PushdozerServerConfig.reload();
+                        if (reloaded.isEmpty()) {
+                            ctx.getSource().sendError(
+                                Text.translatable("pushdozer.command.server_config_reload_failed"));
+                            return 0;
+                        }
+                        PushdozerServerConfig cfg = reloaded.get();
                         ctx.getSource().sendFeedback(
                             () -> Text.translatable("pushdozer.command.server_config_reloaded",
-                                reloaded.getMaxBrushRadius(),
-                                reloaded.getMinPermissionLevel(),
-                                reloaded.getOperationCooldownMs()),
+                                cfg.getMaxBrushRadius(),
+                                cfg.getMinPermissionLevel(),
+                                cfg.getOperationCooldownMs()),
                             true
                         );
                         return 1;

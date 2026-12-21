@@ -5,6 +5,7 @@ import java.util.*;
 import com.pushdozer.PushdozerMod;
 import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.shapes.GeometryShape;
+import com.pushdozer.util.BlockSafetyPolicy;
 import com.pushdozer.util.OperationPermissions;
 import com.pushdozer.util.ShapeUtil;
 import com.pushdozer.util.TerrainOperationFeedback;
@@ -93,6 +94,9 @@ public class PlacementHandler implements TerrainToolHandler {
         }
 
         Block resolvedFill = applyBlockReplacementRules(fillBlock);
+        if (!BlockSafetyPolicy.isAllowedFillBlock(resolvedFill)) {
+            resolvedFill = Blocks.STONE;
+        }
         BlockState fillState = resolvedFill.getDefaultState();
         List<BlockPos> filtered = new ArrayList<>();
         List<BlockState> newStates = new ArrayList<>();
@@ -222,13 +226,16 @@ public class PlacementHandler implements TerrainToolHandler {
      * 获取要放置的方块
      */
     private Block getFillBlock(BlockPos pos, World world, PushdozerConfig config) {
+        Block fill;
         if (config.getPlaceMode() == PushdozerConfig.PlaceMode.NATURAL_BLOCK) {
-            // 自然方块铺设模式
-            return config.getSelectedNaturalBlock();
+            fill = config.getSelectedNaturalBlock();
         } else {
-            // 自适应生物群系模式
-            return TerrainBlockSelector.getNaturalTerrainBlock(pos, world);
+            fill = TerrainBlockSelector.getNaturalTerrainBlock(pos, world);
         }
+        if (!BlockSafetyPolicy.isAllowedFillBlock(fill)) {
+            return Blocks.STONE;
+        }
+        return fill;
     }
 
     /**

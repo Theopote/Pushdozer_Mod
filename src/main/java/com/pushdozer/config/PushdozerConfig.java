@@ -12,7 +12,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.google.gson.JsonSyntaxException;
 import com.google.gson.annotations.Expose;
 import com.pushdozer.PushdozerMod;
 import com.pushdozer.config.domain.BrushConfig;
@@ -315,23 +314,55 @@ public class PushdozerConfig {
     }
 
     public BrushConfig getBrush() {
+        if (brush == null) {
+            brush = new BrushConfig();
+            brush.setOnChange(this::notifyListeners);
+        }
         return brush;
     }
 
     public SurfaceConfig getSurface() {
+        if (surface == null) {
+            surface = new SurfaceConfig();
+            surface.setOnChange(this::notifyListeners);
+        }
         return surface;
     }
 
     public PlantingConfig getPlanting() {
+        if (planting == null) {
+            planting = new PlantingConfig();
+            planting.setOnChange(this::notifyListeners);
+        }
         return planting;
     }
 
     public ShorelineConfig getShoreline() {
+        if (shoreline == null) {
+            shoreline = new ShorelineConfig();
+            shoreline.setOnChange(this::notifyListeners);
+        }
         return shoreline;
     }
 
     public PreviewConfig getPreview() {
+        if (preview == null) {
+            preview = new PreviewConfig();
+            preview.setOnChange(this::notifyListeners);
+        }
         return preview;
+    }
+
+    /** Rehydrate nested configs after Gson may set them to null. */
+    public void ensureNestedConfigs() {
+        getBrush();
+        getSurface();
+        getPlanting();
+        getShoreline();
+        getPreview();
+        getFluid();
+        getRamp();
+        wireChangeListeners();
     }
 
     public FluidConfig getFluid() {
@@ -860,14 +891,30 @@ public class PushdozerConfig {
     }
 
     public static PushdozerConfig fromJson(String json) {
-        if (json == null || json.isBlank()) {
+        return tryFromJson(json).orElseGet(() -> {
             PushdozerConfig config = new PushdozerConfig();
             LegacyConfigMigration.ensureDefaults(config);
             return config;
+        });
+    }
+
+    /**
+     * Parses config JSON; empty on any parse/structure failure so callers can keep the previous config.
+     */
+    public static java.util.Optional<PushdozerConfig> tryFromJson(String json) {
+        if (json == null || json.isBlank()) {
+            PushdozerConfig config = new PushdozerConfig();
+            LegacyConfigMigration.ensureDefaults(config);
+            return java.util.Optional.of(config);
         }
 
         try {
-            JsonObject obj = JsonParser.parseString(json).getAsJsonObject();
+            var element = JsonParser.parseString(json);
+            if (!element.isJsonObject()) {
+                PushdozerMod.LOGGER.error("Pushdozer configuration JSON root must be an object");
+                return java.util.Optional.empty();
+            }
+            JsonObject obj = element.getAsJsonObject();
             SmoothVariant legacySmoothVariant = LegacyConfigMigration.migrateLegacyWorkMode(obj);
             PushdozerConfig config;
             if (LegacyConfigMigration.isLegacyFlatFormat(obj)) {
@@ -878,19 +925,17 @@ public class PushdozerConfig {
                 if (config == null) {
                     config = new PushdozerConfig();
                 } else {
-                    config.wireChangeListeners();
+                    config.ensureNestedConfigs();
                 }
             }
             if (legacySmoothVariant != null) {
                 config.setSmoothVariant(legacySmoothVariant);
             }
             LegacyConfigMigration.ensureDefaults(config);
-            return config;
-        } catch (JsonSyntaxException e) {
+            return java.util.Optional.of(config);
+        } catch (RuntimeException e) {
             PushdozerMod.LOGGER.error("Failed to parse Pushdozer configuration JSON", e);
-            PushdozerConfig config = new PushdozerConfig();
-            LegacyConfigMigration.ensureDefaults(config);
-            return config;
+            return java.util.Optional.empty();
         }
     }
 

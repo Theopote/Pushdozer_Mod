@@ -29,12 +29,20 @@ public class PreviewConfig {
     }
 
     public int getMaxOperationDistance() {
-        return maxOperationDistance;
+        return clampDistance(maxOperationDistance);
     }
 
     public void setMaxOperationDistance(int distance) {
-        this.maxOperationDistance = distance;
+        this.maxOperationDistance = clampDistance(distance);
         onChange.onConfigChanged();
+    }
+
+    void normalize() {
+        maxOperationDistance = clampDistance(maxOperationDistance);
+    }
+
+    private static int clampDistance(int distance) {
+        return Math.clamp(distance, 1, PushdozerConfig.MAX_OPERATION_DISTANCE);
     }
 
     public boolean isHudEnabled() {

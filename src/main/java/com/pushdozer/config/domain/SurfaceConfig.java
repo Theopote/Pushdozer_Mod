@@ -188,6 +188,43 @@ public class SurfaceConfig {
         onChange.onConfigChanged();
     }
 
+    /** Clamps noise fields after Gson may bypass setters. */
+    public void normalizeNoiseParameters() {
+        if (!Float.isFinite(smoothStrength)) {
+            smoothStrength = 0.5f;
+        } else {
+            smoothStrength = Math.clamp(smoothStrength, 0.0f, 1.0f);
+        }
+        if (!Float.isFinite(directionalSmoothBlend)) {
+            directionalSmoothBlend = 0.65f;
+        } else {
+            directionalSmoothBlend = Math.clamp(directionalSmoothBlend, 0.0f, 1.0f);
+        }
+        if (!Float.isFinite(roughnessStrength)) {
+            roughnessStrength = 0.5f;
+        } else {
+            roughnessStrength = Math.clamp(roughnessStrength, 0.0f, 1.0f);
+        }
+        if (!Float.isFinite(smoothingIntensity)) {
+            smoothingIntensity = 0.5f;
+        } else {
+            smoothingIntensity = Math.clamp(smoothingIntensity, 0.0f, 1.0f);
+        }
+        if (!Float.isFinite(noiseFrequency) || noiseFrequency <= 0.0f) {
+            noiseFrequency = 0.02f;
+        } else {
+            noiseFrequency = Math.clamp(noiseFrequency, 0.001f, 1.0f);
+        }
+        if (!Float.isFinite(noisePersistence)) {
+            noisePersistence = 0.5f;
+        } else {
+            noisePersistence = Math.clamp(noisePersistence, 0.05f, 0.95f);
+        }
+        noiseOctaves = Math.clamp(noiseOctaves, 1, 6);
+        surfaceConvertMaxBelowSurfaceDepth = Math.clamp(surfaceConvertMaxBelowSurfaceDepth, -1, 64);
+        surfaceConvertSlopeAngle = Math.clamp(surfaceConvertSlopeAngle, 10, 80);
+    }
+
     public List<SurfaceConvertBlock> getSurfaceConvertBlocks() {
         return surfaceConvertBlocks;
     }

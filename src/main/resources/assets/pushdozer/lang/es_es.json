@@ -416,5 +416,7 @@
   "pushdozer.message.operation_denied.no_permission": "You do not have permission to use Pushdozer on this server",
   "pushdozer.message.operation_denied.not_whitelisted": "You are not on the Pushdozer server whitelist",
   "pushdozer.message.operation_denied.cooldown": "Please wait %ss before using Pushdozer again",
+  "pushdozer.message.operation_denied.empty_breakable_list": "Excavation block list is empty: select breakable blocks in config first.",
+  "pushdozer.command.server_config_reload_failed": "Reload failed: server config file is invalid; previous settings were kept.",
   "pushdozer.command.server_config_reloaded": "Reloaded Pushdozer server config (maxRadius=%d, minOp=%d, cooldown=%dms)"
 }

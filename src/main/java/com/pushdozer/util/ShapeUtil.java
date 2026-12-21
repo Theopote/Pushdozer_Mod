@@ -33,7 +33,7 @@ public class ShapeUtil {
      * Returns the exact aimed block position without brush anchor Y offset (used by two-point tools like Ramp).
      */
     public static BlockPos getRawTargetBlockPos(PlayerEntity player, PushdozerConfig config) {
-        int maxDistance = config.getMaxOperationDistance();
+        int maxDistance = Math.clamp(config.getMaxOperationDistance(), 1, PushdozerConfig.MAX_OPERATION_DISTANCE);
         Vec3d lookVec = player.getRotationVec(1.0F).normalize();
         Vec3d eyePos = player.getEyePos();
         HitResult hitResult = player.raycast(maxDistance, 1.0F, false);

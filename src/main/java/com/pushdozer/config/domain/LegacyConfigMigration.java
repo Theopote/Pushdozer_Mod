@@ -191,10 +191,13 @@ public final class LegacyConfigMigration {
             config.setPlantType(PushdozerConfig.PlantType.TREES);
         }
 
+        config.ensureNestedConfigs();
         config.getBrush().clampAllDimensions();
         config.getBrush().markIgnoredBlocksCacheDirty();
         config.getBrush().rebuildIgnoredBlocksCache();
         config.getSurface().ensureSurfaceConvertDefaults();
+        config.getSurface().normalizeNoiseParameters();
+        config.getPreview().normalize();
         config.getShoreline().normalize();
         config.getFluid().normalize();
         config.getRamp().normalize();

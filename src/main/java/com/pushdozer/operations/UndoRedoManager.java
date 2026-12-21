@@ -69,6 +69,17 @@ public class UndoRedoManager {
         }
     }
 
+    /** Clears all undo/redo stacks and stroke state for a disconnected player. */
+    public void clearPlayer(UUID playerId) {
+        if (playerId == null) {
+            return;
+        }
+        clearStroke(playerId);
+        lastActionTime.remove(playerId);
+        executingPlayers.remove(playerId);
+        playerStacks.keySet().removeIf(key -> key.playerId().equals(playerId));
+    }
+
     private record StackKey(UUID playerId, RegistryKey<World> worldKey) {
     }
 

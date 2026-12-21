@@ -44,10 +44,16 @@ public class ConfigService {
 
     /**
      * 将客户端同步过来的完整配置写入该玩家的服务端副本。
+     * 解析失败时保留旧配置，避免伪造 JSON 覆盖或抛入服务端任务队列。
      */
     public void applySync(PlayerEntity player, ConfigSyncPayload payload) {
-        PushdozerConfig config = payload.toConfig();
-        playerConfigs.put(player.getUuid(), config);
+        var parsed = PushdozerConfig.tryFromJson(payload.configJson());
+        if (parsed.isEmpty()) {
+            LOGGER.warn("Rejected invalid Pushdozer config sync from {}, keeping previous config",
+                player.getName().getString());
+            return;
+        }
+        playerConfigs.put(player.getUuid(), parsed.get());
         LOGGER.debug("已更新玩家 {} 的 Pushdozer 配置", player.getName().getString());
     }
 

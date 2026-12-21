@@ -7,6 +7,7 @@ import com.pushdozer.network.NetworkManager;
 import com.pushdozer.operations.AppliedChangeResult;
 import com.pushdozer.operations.BlockOperation;
 import com.pushdozer.operations.UndoAction;
+import com.pushdozer.util.BlockSafetyPolicy;
 import com.pushdozer.util.OperationPermissions;
 import com.pushdozer.util.ShapeUtil;
 import com.pushdozer.util.TerrainBlockSelector;
@@ -135,6 +136,12 @@ public class RampPathHandler implements TerrainToolHandler {
                     break;
                 }
                 BlockState current = serverWorld.getBlockState(p);
+                if (BlockSafetyPolicy.isProtectedFromBreak(current)) {
+                    if (y == targetY) {
+                        break;
+                    }
+                    continue;
+                }
                 if (y == targetY) {
                     if (!current.equals(surfaceState)) {
                         plannedChanges.put(p, surfaceState);
@@ -149,7 +156,7 @@ public class RampPathHandler implements TerrainToolHandler {
                 }
             }
 
-            // 2. Carve above targetY
+            // 2. Carve above targetY — skip unbreakable / block-entity blocks
             int carveTopY = col.isCore()
                 ? targetY + clearance
                 : Math.max(groundY, targetY);
@@ -162,7 +169,9 @@ public class RampPathHandler implements TerrainToolHandler {
                     break;
                 }
                 BlockState current = serverWorld.getBlockState(p);
-                if (!current.isAir() && current.getFluidState().isEmpty()) {
+                if (!current.isAir()
+                    && current.getFluidState().isEmpty()
+                    && !BlockSafetyPolicy.isProtectedFromBreak(current)) {
                     plannedChanges.put(p, Blocks.AIR.getDefaultState());
                 }
             }
@@ -250,7 +259,7 @@ public class RampPathHandler implements TerrainToolHandler {
 
     private static Block resolveSurfaceBlock(ServerWorld world, BlockPos pos, boolean isCore,
                                              boolean useSpecificBlock, Block specificBlock) {
-        if (isCore && useSpecificBlock && specificBlock != null && specificBlock != Blocks.AIR) {
+        if (isCore && useSpecificBlock && BlockSafetyPolicy.isAllowedFillBlock(specificBlock)) {
             return specificBlock;
         }
         return TerrainBlockSelector.getNaturalTerrainBlock(pos, world);

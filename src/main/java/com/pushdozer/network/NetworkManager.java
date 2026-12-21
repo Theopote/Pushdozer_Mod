@@ -50,12 +50,17 @@ public class NetworkManager {
             UndoRedoPayload.ID,
             (payload, context) -> context.server().execute(() -> {
                 try {
+                    var player = context.player();
+                    var world = player.getEntityWorld();
+                    if (!OperationPermissions.checkForUndoRedo(player, world)) {
+                        return;
+                    }
                     if (payload.isUndo()) {
-                        LOGGER.info("服务器收到撤销请求，玩家: {}", context.player().getName().getString());
-                        UndoRedoService.getInstance().undoLastAction(context.player(), context.player().getEntityWorld());
+                        LOGGER.info("服务器收到撤销请求，玩家: {}", player.getName().getString());
+                        UndoRedoService.getInstance().undoLastAction(player, world);
                     } else {
-                        LOGGER.info("服务器收到重做请求，玩家: {}", context.player().getName().getString());
-                        UndoRedoService.getInstance().redoLastAction(context.player(), context.player().getEntityWorld());
+                        LOGGER.info("服务器收到重做请求，玩家: {}", player.getName().getString());
+                        UndoRedoService.getInstance().redoLastAction(player, world);
                     }
                 } catch (RuntimeException e) {
                     ExceptionPolicy.logBenignOrRethrow("处理撤销/重做操作", e, LOGGER);
@@ -120,7 +125,7 @@ public class NetworkManager {
         // 玩家断开时清理配置缓存、连续涂抹状态和坡道起点锚点
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ConfigService.getInstance().removePlayer(handler.player.getUuid());
-            UndoRedoService.getInstance().clearStroke(handler.player.getUuid());
+            UndoRedoService.getInstance().clearPlayer(handler.player.getUuid());
             OperationPermissions.clearCooldown(handler.player.getUuid());
             TerrainToolHandler rampHandler = PushdozerMod.getHandler(PushdozerConfig.WorkMode.RAMP_PATH);
             if (rampHandler instanceof RampPathHandler rampPathHandler) {

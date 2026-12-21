@@ -49,6 +49,10 @@ public class UndoRedoService {
         undoRedoManager.clearStroke(playerId);
     }
 
+    public void clearPlayer(java.util.UUID playerId) {
+        undoRedoManager.clearPlayer(playerId);
+    }
+
     /**
      * 执行撤销操作
      * @param player 执行操作的玩家

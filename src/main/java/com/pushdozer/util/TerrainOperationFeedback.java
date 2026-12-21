@@ -40,6 +40,13 @@ public final class TerrainOperationFeedback {
         }
     }
 
+    public static void notifyEmptyBreakableList(PlayerEntity player) {
+        LOGGER.debug("Excavation skipped for {}: breakable block list is empty", player.getName().getString());
+        if (player instanceof ServerPlayerEntity serverPlayer) {
+            serverPlayer.sendMessage(Text.translatable("pushdozer.message.operation_denied.empty_breakable_list"), true);
+        }
+    }
+
     public static void notifyInvalidSurfaceConvertConfig(PlayerEntity player) {
         LOGGER.debug("Surface convert skipped for {}: no valid target materials", player.getName().getString());
         if (player instanceof ServerPlayerEntity serverPlayer) {
