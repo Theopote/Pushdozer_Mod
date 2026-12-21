@@ -7,24 +7,24 @@ import net.minecraft.util.math.MathHelper;
  * Shared layout constants, color palette, and drawing helpers for the docked left sidebar UI.
  */
 public final class SidebarStyle {
-    public static final int MIN_SIDEBAR_WIDTH = 190;
-    public static final int MAX_SIDEBAR_WIDTH = 240;
+    public static final int MIN_SIDEBAR_WIDTH = 156;
+    public static final int MAX_SIDEBAR_WIDTH = 192;
 
-    public static final int HEADER_HEIGHT = 20;
+    public static final int HEADER_HEIGHT = 18;
     public static final int FOOTER_HEIGHT = 24;
     public static final int SIDEBAR_PADDING = 3;
-    public static final int SECTION_GAP = 4;
+    public static final int SECTION_GAP = 3;
     public static final int CARD_PADDING = 3;
     public static final int CARD_TITLE_HEIGHT = 10;
-    public static final int ROW_HEIGHT = 20;
-    public static final int ROW_GAP = 3;
+    public static final int ROW_HEIGHT = 19;
+    public static final int ROW_GAP = 2;
     public static final int SCROLLBAR_WIDTH = 3;
     public static final int SCROLLBAR_GAP = 2;
 
-    public static final int FLYOUT_GAP = 4;
-    public static final int FLYOUT_WIDTH = 220;
-    public static final int FLYOUT_PADDING = 6;
-    public static final int FLYOUT_TITLE_HEIGHT = 20;
+    public static final int FLYOUT_GAP = 3;
+    public static final int FLYOUT_WIDTH = 184;
+    public static final int FLYOUT_PADDING = 4;
+    public static final int FLYOUT_TITLE_HEIGHT = 18;
 
     // Color palette (ARGB)
     public static final int COLOR_SIDEBAR_BG = 0xCC121216;
@@ -52,7 +52,7 @@ public final class SidebarStyle {
     }
 
     public static int computeSidebarWidth(int screenWidth) {
-        return MathHelper.clamp(screenWidth / 4, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH);
+        return MathHelper.clamp(screenWidth / 5, MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH);
     }
 
     public static void drawBorder(DrawContext context, int x, int y, int width, int height, int color) {
@@ -70,7 +70,7 @@ public final class SidebarStyle {
      */
     public static void drawFlyoutArrow(DrawContext context, int buttonX, int buttonY, int buttonWidth, int buttonHeight, boolean open) {
         int arrowWidth = 5;
-        int rightMargin = 6;
+        int rightMargin = 5;
         int ax = buttonX + buttonWidth - rightMargin - arrowWidth;
         int cy = buttonY + buttonHeight / 2;
         int color = open ? COLOR_SELECTED_BORDER : 0xFFF2F2F2;
