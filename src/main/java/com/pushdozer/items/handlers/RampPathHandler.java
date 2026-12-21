@@ -3,7 +3,9 @@ package com.pushdozer.items.handlers;
 import com.pushdozer.PushdozerMod;
 import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.config.domain.RampConfig;
+import com.pushdozer.items.ModItems;
 import com.pushdozer.network.NetworkManager;
+import com.pushdozer.network.RampAnchorPayload;
 import com.pushdozer.operations.AppliedChangeResult;
 import com.pushdozer.operations.BlockOperation;
 import com.pushdozer.operations.UndoAction;
@@ -13,11 +15,13 @@ import com.pushdozer.util.ShapeUtil;
 import com.pushdozer.util.TerrainBlockSelector;
 import com.pushdozer.util.TerrainOperationFeedback;
 import com.pushdozer.util.WorldBounds;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.RegistryKey;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
@@ -39,6 +43,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RampPathHandler implements TerrainToolHandler {
     public static final int MAX_RAMP_LENGTH = 128;
     private static final int MAX_FILL_DEPTH = 24;
+    /** Prevents hold-right-click from consuming the start point in the same press (PD-25). */
+    private static final long RAMP_USE_DEBOUNCE_MS = 300L;
 
     private record AnchorPoint(RegistryKey<World> worldKey, BlockPos pos) {
     }
@@ -47,10 +53,27 @@ public class RampPathHandler implements TerrainToolHandler {
     }
 
     private final Map<UUID, AnchorPoint> anchors = new ConcurrentHashMap<>();
+    private final Map<UUID, Long> lastUseMs = new ConcurrentHashMap<>();
 
     public void clearAnchor(UUID playerId) {
         if (playerId != null) {
             anchors.remove(playerId);
+            lastUseMs.remove(playerId);
+        }
+    }
+
+    public void clearAnchorAndNotify(PlayerEntity player) {
+        if (player == null) {
+            return;
+        }
+        UUID playerId = player.getUuid();
+        boolean had = anchors.remove(playerId) != null;
+        lastUseMs.remove(playerId);
+        if (had) {
+            syncAnchor(player, null);
+            if (player instanceof ServerPlayerEntity) {
+                player.sendMessage(Text.translatable("pushdozer.message.ramp_anchor_cleared"), true);
+            }
         }
     }
 
@@ -64,17 +87,27 @@ public class RampPathHandler implements TerrainToolHandler {
         }
 
         UUID playerId = player.getUuid();
+        long now = System.currentTimeMillis();
+        Long last = lastUseMs.put(playerId, now);
+        if (last != null && now - last < RAMP_USE_DEBOUNCE_MS) {
+            return;
+        }
+
         if (player.isSneaking()) {
-            if (anchors.remove(playerId) != null) {
-                player.sendMessage(Text.translatable("pushdozer.message.ramp_anchor_cleared"), true);
-            }
+            clearAnchorAndNotify(player);
             return;
         }
 
         BlockPos targetPos = ShapeUtil.getRawTargetBlockPos(player, config);
+        if (!OperationPermissions.canModifyAt(player, world, targetPos)) {
+            OperationPermissions.notifyCannotModify(player);
+            return;
+        }
+
         AnchorPoint existing = anchors.get(playerId);
         if (existing == null || !existing.worldKey().equals(serverWorld.getRegistryKey())) {
             anchors.put(playerId, new AnchorPoint(serverWorld.getRegistryKey(), targetPos.toImmutable()));
+            syncAnchor(player, targetPos);
             player.sendMessage(
                 Text.translatable("pushdozer.message.ramp_start_set", targetPos.getX(), targetPos.getY(), targetPos.getZ()),
                 true
@@ -90,8 +123,7 @@ public class RampPathHandler implements TerrainToolHandler {
             return;
         }
 
-        anchors.remove(playerId);
-
+        // Keep start anchor until apply succeeds (region-busy must not wipe it — PD-25).
         RampConfig rampCfg = config.getRamp();
         List<RampColumn> columns = computeRampColumns(start, end, rampCfg.getWidth(), rampCfg.getSoftEdge());
         if (columns.isEmpty()) {
@@ -188,7 +220,18 @@ public class RampPathHandler implements TerrainToolHandler {
             onRampApplied(player, serverWorld, applied)
         )) {
             TerrainOperationFeedback.notifyRegionBusy(player);
+            // Anchor intentionally retained so the player can retry the endpoint click.
         }
+    }
+
+    private static void syncAnchor(PlayerEntity player, BlockPos pos) {
+        if (!(player instanceof ServerPlayerEntity serverPlayer)) {
+            return;
+        }
+        if (!ServerPlayNetworking.canSend(serverPlayer, RampAnchorPayload.ID)) {
+            return;
+        }
+        ServerPlayNetworking.send(serverPlayer, pos != null ? RampAnchorPayload.set(pos) : RampAnchorPayload.clear());
     }
 
     /**
@@ -279,6 +322,8 @@ public class RampPathHandler implements TerrainToolHandler {
         if (applied.isEmpty()) {
             return;
         }
+        anchors.remove(player.getUuid());
+        syncAnchor(player, null);
         UndoAction undoAction = new UndoAction(
             UndoAction.ActionType.RAMP_PATH,
             world.getRegistryKey(),

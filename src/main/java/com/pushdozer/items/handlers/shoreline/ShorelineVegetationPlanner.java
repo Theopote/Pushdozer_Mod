@@ -87,4 +87,8 @@ public class ShorelineVegetationPlanner {
                                PlayerEntity player) {
         return executor.planVegetation(world, placements, affectedPositions, originalStates, newStates, player);
     }
+
+    public boolean wasVegetationTruncated() {
+        return executor.wasLastPlanTruncated();
+    }
 }

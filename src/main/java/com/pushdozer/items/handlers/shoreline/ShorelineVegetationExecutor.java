@@ -25,6 +25,7 @@ public class ShorelineVegetationExecutor {
     private final ShorelineEdgeFinder edgeFinder;
     private final ShorelineTransitionPlanner transitionPlanner;
     private final ShorelinePlantCompatibility compatibility;
+    private boolean lastPlanTruncated;
 
     public ShorelineVegetationExecutor(PushdozerConfig config, ShorelineEdgeFinder edgeFinder,
                                          ShorelineTransitionPlanner transitionPlanner,
@@ -42,15 +43,21 @@ public class ShorelineVegetationExecutor {
      * 修复：添加player参数用于标高检查
      * 性能优化：添加植物数量限制，防止性能问题
      */
+    public boolean wasLastPlanTruncated() {
+        return lastPlanTruncated;
+    }
+
     public int planVegetation(World world, List<VegetationPlacement> placements,
                                List<BlockPos> affectedPositions, List<BlockState> originalStates, List<BlockState> newStates,
                                PlayerEntity player) {
         int plantedCount = 0;
         int attemptCount = 0;
+        lastPlanTruncated = false;
         
         for (VegetationPlacement placement : placements) {
             // 性能优化：限制最大植物数量和尝试次数
             if (plantedCount >= MAX_PLANTS || attemptCount >= MAX_PLANT_ATTEMPTS) {
+                lastPlanTruncated = true;
                 PushdozerMod.LOGGER.debug("Planting stopped: reached limit (planted: {}, attempts: {})", plantedCount, attemptCount);
                 break;
             }

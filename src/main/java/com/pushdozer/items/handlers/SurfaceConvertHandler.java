@@ -117,6 +117,8 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
                 applied.appliedStates()
             );
             PushdozerMod.pushUndoAction(player, undoAction);
+            TerrainOperationFeedback.notifyOperationComplete(player,
+                "pushdozer.message.blocks_changed", applied.positions().size());
         })) {
             TerrainOperationFeedback.notifyRegionBusy(player);
             return SurfaceConvertApplyResult.regionBusy(

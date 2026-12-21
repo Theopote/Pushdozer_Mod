@@ -78,15 +78,14 @@ public final class ElevationPlaneRenderer {
         if (config == null || !config.isShowElevationPlane()) {
             return false;
         }
-        return config.isLockedOnceMode()
-            || (config.getHeightMode() != null && config.getHeightMode() != PushdozerConfig.HeightMode.NO_LIMIT);
+        return config.getEffectiveHeightMode() != PushdozerConfig.HeightMode.NO_LIMIT;
     }
 
     public static double resolvePlaneY(PlayerEntity player, PushdozerConfig config) {
-        if (config.isLockedOnceMode() || config.getHeightMode() == PushdozerConfig.HeightMode.CUSTOM) {
-            return config.getLockedHeight() + 1.005;
-        }
-        return (player.getBlockY() - 1) + 1.005;
+        return switch (config.getEffectiveHeightMode()) {
+            case LOCKED_ONCE, CUSTOM -> config.getLockedHeight() + 1.005;
+            case FOLLOW_PLAYER, NO_LIMIT -> (player.getBlockY() - 1) + 1.005;
+        };
     }
 
     private static void drawColoredLine(VertexConsumer lines, Matrix4f matrix,

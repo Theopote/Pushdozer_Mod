@@ -931,7 +931,7 @@ public class WorkModeSection extends SidebarSection {
         }
 
         // Height restriction checkboxes (adapt to side-by-side or stacked depending on label widths)
-        boolean heightRestrictionsAvailable = config.getHeightMode() != PushdozerConfig.HeightMode.NO_LIMIT;
+        boolean heightRestrictionsAvailable = config.getEffectiveHeightMode() != PushdozerConfig.HeightMode.NO_LIMIT;
         TextRenderer textRenderer = host.resolveTextRenderer();
         Text aboveLabel = Text.translatable("pushdozer.config.shoreline_height_above");
         Text belowLabel = Text.translatable("pushdozer.config.shoreline_height_below");

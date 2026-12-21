@@ -129,6 +129,9 @@ public class BatchPlantHandler implements TerrainToolHandler {
             if (result.getTotalCount() > 0) {
                 PushdozerMod.LOGGER.info("Batch planting completed: {} plants, {} trees, {} total blocks changed",
                     result.getSimplePlantCount(), result.getTreeCount(), result.getTotalCount());
+                TerrainOperationFeedback.notifyOperationComplete(player,
+                    "pushdozer.message.batch_plant_complete",
+                    result.getSimplePlantCount() + result.getTreeCount());
             }
         };
 

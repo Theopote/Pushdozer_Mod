@@ -180,18 +180,12 @@ public final class LegacyConfigMigration {
         if (config.getDisplayMode() == null) {
             config.setDisplayMode(PushdozerConfig.DisplayMode.WIREFRAME);
         }
-        if (config.getHeightMode() == null) {
-            if (config.getLockedHeight() != 0) {
-                config.setHeightMode(PushdozerConfig.HeightMode.CUSTOM);
-            } else {
-                config.setHeightMode(PushdozerConfig.HeightMode.NO_LIMIT);
-            }
-        }
         if (config.getPlantType() == null) {
             config.setPlantType(PushdozerConfig.PlantType.TREES);
         }
 
         config.ensureNestedConfigs();
+        config.getBrush().normalizeHeightMode();
         config.getBrush().clampAllDimensions();
         config.getBrush().markIgnoredBlocksCacheDirty();
         config.getBrush().rebuildIgnoredBlocksCache();

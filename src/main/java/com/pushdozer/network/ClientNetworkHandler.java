@@ -1,5 +1,6 @@
 package com.pushdozer.network;
 
+import com.pushdozer.client.RampAnchorClientState;
 import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.util.ExceptionPolicy;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -54,7 +55,16 @@ public class ClientNetworkHandler {
             })
         );
         
-        // 配置同步处理器已移除，因为每个玩家的配置是独立的
+        ClientPlayNetworking.registerGlobalReceiver(
+            RampAnchorPayload.ID,
+            (payload, context) -> context.client().execute(() -> {
+                if (payload.active()) {
+                    RampAnchorClientState.set(payload.pos());
+                } else {
+                    RampAnchorClientState.clear();
+                }
+            })
+        );
     }
     
     /**

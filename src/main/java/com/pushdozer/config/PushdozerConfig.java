@@ -606,6 +606,13 @@ public class PushdozerConfig {
         return brush.getHeightMode();
     }
 
+    /**
+     * Height mode after reconciling the legacy lock flag with the enum (PD-20).
+     */
+    public HeightMode getEffectiveHeightMode() {
+        return brush.getEffectiveHeightMode();
+    }
+
     public void setHeightMode(HeightMode heightMode) {
         brush.setHeightMode(heightMode);
     }
@@ -616,6 +623,15 @@ public class PushdozerConfig {
 
     public void setLockedOnceMode(boolean lockedOnceMode) {
         brush.setLockedOnceMode(lockedOnceMode);
+    }
+
+    /**
+     * Sync current config to the server without waiting for a disk save debounce (PD-28).
+     */
+    public void syncToServer() {
+        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
+            ClientNetworkHandler.sendConfigSync(this);
+        }
     }
 
     public PlaceMode getPlaceMode() {

@@ -143,6 +143,8 @@ public class ExcavationHandler implements TerrainToolHandler {
             boundaryExtension.newStates()
         );
         PushdozerMod.pushUndoAction(player, undoAction);
+        TerrainOperationFeedback.notifyOperationComplete(player,
+            "pushdozer.message.blocks_changed", applied.positions().size());
 
         if (!Objects.requireNonNull(serverWorld.getServer()).isSingleplayer()) {
             NetworkManager.broadcastTerrainOperation(
@@ -184,7 +186,7 @@ public class ExcavationHandler implements TerrainToolHandler {
      * 检查标高是否适合挖掘（挖掘模式：只能在此标高以上工作）
      */
     private boolean isValidHeightForExcavation(BlockPos pos, PlayerEntity player, PushdozerConfig config) {
-        PushdozerConfig.HeightMode heightMode = config.getHeightMode();
+        PushdozerConfig.HeightMode heightMode = config.getEffectiveHeightMode();
         if (heightMode == PushdozerConfig.HeightMode.NO_LIMIT) {
             return true;
         } else if (heightMode == PushdozerConfig.HeightMode.FOLLOW_PLAYER) {

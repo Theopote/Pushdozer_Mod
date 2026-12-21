@@ -1,6 +1,9 @@
 package com.pushdozer.services;
 
+import com.pushdozer.PushdozerMod;
 import com.pushdozer.config.PushdozerConfig;
+import com.pushdozer.items.handlers.RampPathHandler;
+import com.pushdozer.items.handlers.TerrainToolHandler;
 import com.pushdozer.network.ConfigSyncPayload;
 import net.minecraft.entity.player.PlayerEntity;
 import org.slf4j.Logger;
@@ -53,7 +56,18 @@ public class ConfigService {
                 player.getName().getString());
             return;
         }
-        playerConfigs.put(player.getUuid(), parsed.get());
+        PushdozerConfig previous = playerConfigs.get(player.getUuid());
+        PushdozerConfig next = parsed.get();
+        playerConfigs.put(player.getUuid(), next);
+        // Leaving ramp mode must drop the start anchor so it cannot form an accidental path (PD-25).
+        if (previous != null
+            && previous.getWorkMode() == PushdozerConfig.WorkMode.RAMP_PATH
+            && next.getWorkMode() != PushdozerConfig.WorkMode.RAMP_PATH) {
+            TerrainToolHandler handler = PushdozerMod.getHandler(PushdozerConfig.WorkMode.RAMP_PATH);
+            if (handler instanceof RampPathHandler rampPathHandler) {
+                rampPathHandler.clearAnchorAndNotify(player);
+            }
+        }
         LOGGER.debug("已更新玩家 {} 的 Pushdozer 配置", player.getName().getString());
     }
 

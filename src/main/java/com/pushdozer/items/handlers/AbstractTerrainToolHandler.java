@@ -90,6 +90,8 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
                 total.appliedStates()
             );
             PushdozerMod.pushUndoAction(player, undoAction);
+            TerrainOperationFeedback.notifyOperationComplete(player,
+                "pushdozer.message.blocks_changed", total.positions().size());
 
             if (!Objects.requireNonNull(serverWorld.getServer()).isSingleplayer()) {
                 NetworkManager.broadcastTerrainOperation(

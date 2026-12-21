@@ -139,6 +139,8 @@ public class ShorelineProcessHandler implements TerrainToolHandler {
         BlockOperation.TerrainOperationToken token = operationToken.get();
         final AppliedChangeResult[] accumulated = {AppliedChangeResult.empty()};
 
+        boolean distanceTruncated = transitionPlanner.wasDistanceTruncated();
+
         BlockOperation.applyTerrainPhase(token, result.affectedPositions, result.newStates, phase1 -> {
             accumulated[0] = accumulated[0].mergedWith(phase1);
 
@@ -150,8 +152,10 @@ public class ShorelineProcessHandler implements TerrainToolHandler {
             int vegetationCount = vegetationPlanner.planVegetation(
                 world, vegetationPlacements, vegetationPositions, vegetationOriginal, vegetationNew, player
             );
+            boolean vegetationTruncated = vegetationPlanner.wasVegetationTruncated();
 
-            Runnable finish = () -> createUndoActionAndNotifyPlayer(player, serverWorld, result, vegetationCount, accumulated[0]);
+            Runnable finish = () -> createUndoActionAndNotifyPlayer(
+                player, serverWorld, result, vegetationCount, accumulated[0], distanceTruncated, vegetationTruncated);
 
             if (vegetationPositions.isEmpty()) {
                 try {
@@ -184,7 +188,8 @@ public class ShorelineProcessHandler implements TerrainToolHandler {
     }
 
     private void createUndoActionAndNotifyPlayer(PlayerEntity player, ServerWorld world, ShorelineResult result,
-                                                   int vegetationCount, AppliedChangeResult applied) {
+                                                   int vegetationCount, AppliedChangeResult applied,
+                                                   boolean distanceTruncated, boolean vegetationTruncated) {
         if (!applied.isEmpty()) {
             UndoAction undoAction = new UndoAction(
                 UndoAction.ActionType.PLACE,
@@ -196,11 +201,16 @@ public class ShorelineProcessHandler implements TerrainToolHandler {
             PushdozerMod.pushUndoAction(player, undoAction);
         }
 
-        if (result.processedCount > 0) {
-            PushdozerMod.LOGGER.debug("Shoreline processing completed: {} blocks processed, {} plants planted",
-                result.processedCount, vegetationCount);
-        } else {
-            PushdozerMod.LOGGER.debug("Shoreline processing completed with no changes");
+        int changed = applied.positions().size();
+        if (changed > 0) {
+            if (vegetationCount > 0) {
+                TerrainOperationFeedback.notifyOperationComplete(player,
+                    "pushdozer.message.shoreline_process_complete_with_vegetation", changed, vegetationCount);
+            } else {
+                TerrainOperationFeedback.notifyOperationComplete(player,
+                    "pushdozer.message.shoreline_process_complete", changed);
+            }
         }
+        TerrainOperationFeedback.notifyShorelineTruncated(player, distanceTruncated, vegetationTruncated);
     }
 }

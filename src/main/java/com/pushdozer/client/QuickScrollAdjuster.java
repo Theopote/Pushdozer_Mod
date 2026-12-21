@@ -67,6 +67,18 @@ public final class QuickScrollAdjuster {
         }
     }
 
+    /**
+     * Flush pending disk save before an operation. Network sync already happens on each adjust (PD-28);
+     * this only ensures the debounced local file write is not left pending across a use.
+     */
+    public static void flushPending() {
+        if (!pendingSave) {
+            return;
+        }
+        pendingSave = false;
+        PushdozerConfig.getInstance().save();
+    }
+
     static boolean adjustBrushSize(PushdozerConfig config, int delta) {
         PushdozerConfig.GeometryType type = config.getGeometryType();
         if (type == null) {
@@ -168,6 +180,9 @@ public final class QuickScrollAdjuster {
     }
 
     private static void markPendingSave() {
+        // Sync immediately so right-click within the debounce window uses the new size (PD-28).
+        // Disk write stays debounced via tick().
+        PushdozerConfig.getInstance().syncToServer();
         pendingSave = true;
         lastAdjustedAtMs = System.currentTimeMillis();
     }

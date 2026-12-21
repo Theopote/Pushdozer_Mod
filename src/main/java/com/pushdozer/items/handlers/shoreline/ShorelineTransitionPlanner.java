@@ -24,6 +24,7 @@ public class ShorelineTransitionPlanner {
     private final ShorelineBlockGenerator blockGenerator;
     private final ShorelineEdgeFinder edgeFinder;
     private Integer playerHeightSnapshot;
+    private boolean lastDistanceTruncated;
 
     public ShorelineTransitionPlanner(PushdozerConfig config, ShorelineBlockGenerator blockGenerator, ShorelineEdgeFinder edgeFinder) {
         this.config = config;
@@ -32,9 +33,15 @@ public class ShorelineTransitionPlanner {
     }
 
     public void beginOperation(PlayerEntity player) {
-        playerHeightSnapshot = config.getHeightMode() == PushdozerConfig.HeightMode.FOLLOW_PLAYER
-            ? player.getBlockY()
+        // Match FluidFill / lock-to-feet: FOLLOW uses player feet Y (blockY - 1), not eye/body Y (PD-20).
+        playerHeightSnapshot = config.getEffectiveHeightMode() == PushdozerConfig.HeightMode.FOLLOW_PLAYER
+            ? player.getBlockY() - 1
             : null;
+        lastDistanceTruncated = false;
+    }
+
+    public boolean wasDistanceTruncated() {
+        return lastDistanceTruncated;
     }
 
     public Map<BlockPos, ShorelineTransition> computeShorelineTransitions(
@@ -44,7 +51,10 @@ public class ShorelineTransitionPlanner {
             Set<BlockPos> waterBlocks) {
         int width = config.getShorelineWidth();
         Set<BlockPos> allowedColumns = ShorelineModifyBounds.allowedModifyColumns(shape);
-        Map<BlockPos, Integer> columnDistances = ShorelineHorizontalDistance.compute(waterBlocks, width);
+        ShorelineHorizontalDistance.Result distanceResult =
+            ShorelineHorizontalDistance.computeDetailed(waterBlocks, width);
+        lastDistanceTruncated = distanceResult.truncated();
+        Map<BlockPos, Integer> columnDistances = distanceResult.distances();
 
         int minY = shape.getMinY(brushCenter) - VERTICAL_SCAN_PADDING;
         int maxY = shape.getMaxY(brushCenter) + VERTICAL_SCAN_PADDING;
@@ -113,7 +123,7 @@ public class ShorelineTransitionPlanner {
     }
 
     public boolean isValidHeightForShorelineProcess(BlockPos pos, PlayerEntity player) {
-        if (config.getHeightMode() == PushdozerConfig.HeightMode.NO_LIMIT) {
+        if (config.getEffectiveHeightMode() == PushdozerConfig.HeightMode.NO_LIMIT) {
             return true;
         }
 
@@ -135,12 +145,10 @@ public class ShorelineTransitionPlanner {
     }
 
     public int getTargetHeight(PlayerEntity player) {
-        PushdozerConfig.HeightMode heightMode = config.getHeightMode();
-
-        return switch (heightMode) {
-            case FOLLOW_PLAYER -> playerHeightSnapshot != null ? playerHeightSnapshot : player.getBlockY();
+        return switch (config.getEffectiveHeightMode()) {
+            case FOLLOW_PLAYER -> playerHeightSnapshot != null ? playerHeightSnapshot : player.getBlockY() - 1;
             case LOCKED_ONCE, CUSTOM -> config.getLockedHeight();
-            default -> player.getBlockY();
+            case NO_LIMIT -> player.getBlockY() - 1;
         };
     }
 }

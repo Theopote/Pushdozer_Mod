@@ -83,13 +83,11 @@ public class FluidFillHandler implements TerrainToolHandler {
     }
 
     static int resolveSurfaceY(PlayerEntity player, PushdozerConfig config, BlockPos basePos) {
-        if (config.isLockedOnceMode() || config.getHeightMode() == PushdozerConfig.HeightMode.CUSTOM) {
-            return config.getLockedHeight();
-        }
-        if (config.getHeightMode() == PushdozerConfig.HeightMode.FOLLOW_PLAYER && player != null) {
-            return player.getBlockY() - 1;
-        }
-        return basePos.getY();
+        return switch (config.getEffectiveHeightMode()) {
+            case LOCKED_ONCE, CUSTOM -> config.getLockedHeight();
+            case FOLLOW_PLAYER -> player != null ? player.getBlockY() - 1 : basePos.getY();
+            case NO_LIMIT -> basePos.getY();
+        };
     }
 
     static BlockState computeTargetState(BlockState current,

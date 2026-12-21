@@ -136,7 +136,7 @@ public class PlacementHandler implements TerrainToolHandler {
     }
 
     private boolean isValidHeightForPlacement(BlockPos pos, PlayerEntity player, PushdozerConfig config) {
-        PushdozerConfig.HeightMode heightMode = config.getHeightMode();
+        PushdozerConfig.HeightMode heightMode = config.getEffectiveHeightMode();
         if (heightMode == PushdozerConfig.HeightMode.NO_LIMIT) {
             return true;
         }
@@ -211,6 +211,8 @@ public class PlacementHandler implements TerrainToolHandler {
 
         LOGGER.info("撤销操作创建完成，验证状态: {}", undoAction.isValid());
         PushdozerMod.pushUndoAction(player, undoAction);
+        TerrainOperationFeedback.notifyOperationComplete(player,
+            "pushdozer.message.blocks_changed", applied.positions().size());
         PushdozerMod.debugUndoStacks(player);
 
         if (!Objects.requireNonNull(serverWorld.getServer()).isSingleplayer()) {

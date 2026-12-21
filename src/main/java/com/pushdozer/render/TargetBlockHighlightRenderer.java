@@ -1,5 +1,6 @@
 package com.pushdozer.render;
 
+import com.pushdozer.client.RampAnchorClientState;
 import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.util.ExceptionPolicy;
 import com.pushdozer.util.ShapeUtil;
@@ -34,50 +35,65 @@ public final class TargetBlockHighlightRenderer {
         }
 
         BlockPos targetPos = ShapeUtil.getRawTargetBlockPos(player, config);
-        if (targetPos == null) {
+        boolean drawRampAnchor = config.getWorkMode() == PushdozerConfig.WorkMode.RAMP_PATH
+            && RampAnchorClientState.hasAnchor();
+        if (targetPos == null && !drawRampAnchor) {
             return;
         }
-
-        HitResult hit = player.raycast(config.getMaxOperationDistance(), 1.0F, false);
-        boolean hitBlock = hit.getType() == HitResult.Type.BLOCK;
-
-        float r = 0.20f;
-        float g = 0.95f;
-        float b = 1.00f;
-        float a = hitBlock ? 0.95f : 0.45f;
-
-        float minX = targetPos.getX() - EXPAND;
-        float minY = targetPos.getY() - EXPAND;
-        float minZ = targetPos.getZ() - EXPAND;
-        float maxX = targetPos.getX() + 1.0f + EXPAND;
-        float maxY = targetPos.getY() + 1.0f + EXPAND;
-        float maxZ = targetPos.getZ() + 1.0f + EXPAND;
 
         try {
             VertexConsumer lines = vertexConsumers.getBuffer(RenderLayer.getLines());
             Matrix4f matrix = matrices.peek().getPositionMatrix();
 
-            // Bottom rectangle
-            drawLine(lines, matrix, minX, minY, minZ, maxX, minY, minZ, r, g, b, a);
-            drawLine(lines, matrix, maxX, minY, minZ, maxX, minY, maxZ, r, g, b, a);
-            drawLine(lines, matrix, maxX, minY, maxZ, minX, minY, maxZ, r, g, b, a);
-            drawLine(lines, matrix, minX, minY, maxZ, minX, minY, minZ, r, g, b, a);
+            if (targetPos != null) {
+                HitResult hit = player.raycast(config.getMaxOperationDistance(), 1.0F, false);
+                boolean hitBlock = hit.getType() == HitResult.Type.BLOCK;
+                float r = 0.20f;
+                float g = 0.95f;
+                float b = 1.00f;
+                float a = hitBlock ? 0.95f : 0.45f;
+                float minX = targetPos.getX() - EXPAND;
+                float minY = targetPos.getY() - EXPAND;
+                float minZ = targetPos.getZ() - EXPAND;
+                float maxX = targetPos.getX() + 1.0f + EXPAND;
+                float maxY = targetPos.getY() + 1.0f + EXPAND;
+                float maxZ = targetPos.getZ() + 1.0f + EXPAND;
+                drawBox(lines, matrix, minX, minY, minZ, maxX, maxY, maxZ, r, g, b, a);
+            }
 
-            // Top rectangle
-            drawLine(lines, matrix, minX, maxY, minZ, maxX, maxY, minZ, r, g, b, a);
-            drawLine(lines, matrix, maxX, maxY, minZ, maxX, maxY, maxZ, r, g, b, a);
-            drawLine(lines, matrix, maxX, maxY, maxZ, minX, maxY, maxZ, r, g, b, a);
-            drawLine(lines, matrix, minX, maxY, maxZ, minX, maxY, minZ, r, g, b, a);
-
-            // Vertical edges
-            drawLine(lines, matrix, minX, minY, minZ, minX, maxY, minZ, r, g, b, a);
-            drawLine(lines, matrix, maxX, minY, minZ, maxX, maxY, minZ, r, g, b, a);
-            drawLine(lines, matrix, maxX, minY, maxZ, maxX, maxY, maxZ, r, g, b, a);
-            drawLine(lines, matrix, minX, minY, maxZ, minX, maxY, maxZ, r, g, b, a);
+            // Ramp start anchor marker (PD-25) — drawn even when no crosshair target
+            if (drawRampAnchor) {
+                BlockPos anchor = RampAnchorClientState.getAnchor();
+                float aminX = anchor.getX() - EXPAND;
+                float aminY = anchor.getY() - EXPAND;
+                float aminZ = anchor.getZ() - EXPAND;
+                float amaxX = anchor.getX() + 1.0f + EXPAND;
+                float amaxY = anchor.getY() + 1.0f + EXPAND;
+                float amaxZ = anchor.getZ() + 1.0f + EXPAND;
+                drawBox(lines, matrix, aminX, aminY, aminZ, amaxX, amaxY, amaxZ, 0.20f, 1.00f, 0.35f, 0.95f);
+            }
         } catch (RuntimeException e) {
             ExceptionPolicy.rethrowIfProgrammingError(e);
             LOGGER.debug("TargetBlockHighlightRenderer error: {}", e.getMessage());
         }
+    }
+
+    private static void drawBox(VertexConsumer lines, Matrix4f matrix,
+                                float minX, float minY, float minZ,
+                                float maxX, float maxY, float maxZ,
+                                float r, float g, float b, float a) {
+        drawLine(lines, matrix, minX, minY, minZ, maxX, minY, minZ, r, g, b, a);
+        drawLine(lines, matrix, maxX, minY, minZ, maxX, minY, maxZ, r, g, b, a);
+        drawLine(lines, matrix, maxX, minY, maxZ, minX, minY, maxZ, r, g, b, a);
+        drawLine(lines, matrix, minX, minY, maxZ, minX, minY, minZ, r, g, b, a);
+        drawLine(lines, matrix, minX, maxY, minZ, maxX, maxY, minZ, r, g, b, a);
+        drawLine(lines, matrix, maxX, maxY, minZ, maxX, maxY, maxZ, r, g, b, a);
+        drawLine(lines, matrix, maxX, maxY, maxZ, minX, maxY, maxZ, r, g, b, a);
+        drawLine(lines, matrix, minX, maxY, maxZ, minX, maxY, minZ, r, g, b, a);
+        drawLine(lines, matrix, minX, minY, minZ, minX, maxY, minZ, r, g, b, a);
+        drawLine(lines, matrix, maxX, minY, minZ, maxX, maxY, minZ, r, g, b, a);
+        drawLine(lines, matrix, maxX, minY, maxZ, maxX, maxY, maxZ, r, g, b, a);
+        drawLine(lines, matrix, minX, minY, maxZ, minX, maxY, maxZ, r, g, b, a);
     }
 
     private static void drawLine(VertexConsumer lines, Matrix4f matrix,

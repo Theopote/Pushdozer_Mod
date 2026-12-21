@@ -14,6 +14,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockPos;
 
 /**
  * Minimalist persistent HUD shown in the bottom-left corner while holding the Pushdozer tool.
@@ -108,6 +109,14 @@ public final class PushdozerHudOverlay {
                 .append(config.getFluid().getFluidType().getDisplayText().copy().formatted(Formatting.AQUA));
         } else if (mode == PushdozerConfig.WorkMode.RAMP_PATH) {
             line.append(Text.literal(" · W=" + config.getRamp().getWidth()).formatted(Formatting.YELLOW));
+            if (RampAnchorClientState.hasAnchor()) {
+                BlockPos a = RampAnchorClientState.getAnchor();
+                line.append(Text.literal(" · A=" + a.getX() + "," + a.getY() + "," + a.getZ())
+                    .formatted(Formatting.GREEN));
+            } else {
+                line.append(Text.literal(" · ").formatted(Formatting.DARK_GRAY))
+                    .append(Text.translatable("pushdozer.hud.ramp_need_start").formatted(Formatting.GRAY));
+            }
         }
         if (StrokeSessionController.isStrokeActive()) {
             line.append(Text.literal(" ●").formatted(Formatting.GREEN));
@@ -147,21 +156,11 @@ public final class PushdozerHudOverlay {
     }
 
     private static Text buildStatusLine(PushdozerConfig config, PlayerEntity player) {
-        Text heightPart;
-        if (config.isLockedOnceMode()) {
-            heightPart = Text.literal("Y=" + config.getLockedHeight()).formatted(Formatting.YELLOW);
-        } else {
-            PushdozerConfig.HeightMode hm = config.getHeightMode();
-            if (hm == null) {
-                hm = PushdozerConfig.HeightMode.NO_LIMIT;
-            }
-            heightPart = switch (hm) {
-                case FOLLOW_PLAYER -> Text.literal("Y=" + (player.getBlockY() - 1) + " ↕").formatted(Formatting.GREEN);
-                case CUSTOM -> Text.literal("Y=" + config.getLockedHeight()).formatted(Formatting.YELLOW);
-                case LOCKED_ONCE -> Text.literal("Y=" + config.getLockedHeight()).formatted(Formatting.YELLOW);
-                case NO_LIMIT -> Text.translatable("pushdozer.hud.height_free").formatted(Formatting.GRAY);
-            };
-        }
+        Text heightPart = switch (config.getEffectiveHeightMode()) {
+            case FOLLOW_PLAYER -> Text.literal("Y=" + (player.getBlockY() - 1) + " ↕").formatted(Formatting.GREEN);
+            case CUSTOM, LOCKED_ONCE -> Text.literal("Y=" + config.getLockedHeight()).formatted(Formatting.YELLOW);
+            case NO_LIMIT -> Text.translatable("pushdozer.hud.height_free").formatted(Formatting.GRAY);
+        };
 
         return Text.translatable("pushdozer.hud.height_prefix").copy()
             .append(heightPart)

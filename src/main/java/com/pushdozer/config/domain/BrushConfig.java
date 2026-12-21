@@ -311,6 +311,12 @@ public class BrushConfig {
 
     public void setHeightMode(PushdozerConfig.HeightMode heightMode) {
         this.heightMode = heightMode;
+        // Keep boolean flag aligned with enum (PD-20 single source of truth).
+        if (heightMode == PushdozerConfig.HeightMode.LOCKED_ONCE) {
+            this.isLockedOnceMode = true;
+        } else if (heightMode != null) {
+            this.isLockedOnceMode = false;
+        }
     }
 
     public boolean isLockedOnceMode() {
@@ -319,6 +325,37 @@ public class BrushConfig {
 
     public void setLockedOnceMode(boolean lockedOnceMode) {
         this.isLockedOnceMode = lockedOnceMode;
+        if (lockedOnceMode) {
+            this.heightMode = PushdozerConfig.HeightMode.LOCKED_ONCE;
+        } else if (this.heightMode == PushdozerConfig.HeightMode.LOCKED_ONCE) {
+            // Dropping the lock flag without choosing another mode keeps the Y as custom.
+            this.heightMode = PushdozerConfig.HeightMode.CUSTOM;
+        }
+    }
+
+    /**
+     * Effective height mode after reconciling the legacy {@code isLockedOnceMode} flag with {@code heightMode}.
+     */
+    public PushdozerConfig.HeightMode getEffectiveHeightMode() {
+        if (isLockedOnceMode) {
+            return PushdozerConfig.HeightMode.LOCKED_ONCE;
+        }
+        return heightMode != null ? heightMode : PushdozerConfig.HeightMode.NO_LIMIT;
+    }
+
+    /**
+     * Normalize LOCKED_ONCE ↔ isLockedOnceMode so loaders and Gson cannot leave them divergent (PD-20).
+     */
+    void normalizeHeightMode() {
+        if (isLockedOnceMode) {
+            heightMode = PushdozerConfig.HeightMode.LOCKED_ONCE;
+        } else if (heightMode == PushdozerConfig.HeightMode.LOCKED_ONCE) {
+            isLockedOnceMode = true;
+        } else if (heightMode == null) {
+            heightMode = lockedHeight != 0
+                ? PushdozerConfig.HeightMode.CUSTOM
+                : PushdozerConfig.HeightMode.NO_LIMIT;
+        }
     }
 
     public List<String> getIgnoredBlockIds() {

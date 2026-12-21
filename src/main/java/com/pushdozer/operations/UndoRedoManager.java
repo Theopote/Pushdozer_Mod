@@ -140,6 +140,7 @@ public class UndoRedoManager {
         LOGGER.debug("Player {} attempting undo in {}", player.getName().getString(), world.getRegistryKey().getValue());
 
         if (isCoolingDownOrExecuting(playerId)) {
+            TerrainOperationFeedback.notifyUndoRedoBusy(player);
             return;
         }
 
@@ -147,6 +148,7 @@ public class UndoRedoManager {
         PlayerUndoRedoStacks stacks = playerStacks.get(key);
         if (stacks == null || stacks.undoStack.isEmpty()) {
             LOGGER.debug("Player {} has no undo entries for {}", player.getName().getString(), world.getRegistryKey().getValue());
+            TerrainOperationFeedback.notifyEmptyUndoRedo(player, true);
             return;
         }
 
@@ -167,6 +169,7 @@ public class UndoRedoManager {
         UUID playerId = player.getUuid();
         clearStroke(playerId);
         if (isCoolingDownOrExecuting(playerId)) {
+            TerrainOperationFeedback.notifyUndoRedoBusy(player);
             return;
         }
 
@@ -174,6 +177,7 @@ public class UndoRedoManager {
         PlayerUndoRedoStacks stacks = playerStacks.get(key);
         if (stacks == null || stacks.redoStack.isEmpty()) {
             LOGGER.debug("Player {} has no redo entries for {}", player.getName().getString(), world.getRegistryKey().getValue());
+            TerrainOperationFeedback.notifyEmptyUndoRedo(player, false);
             return;
         }
 
@@ -294,6 +298,8 @@ public class UndoRedoManager {
                         int appliedBlocks = applied.positions().size();
                         if (appliedBlocks < totalBlocks) {
                             TerrainOperationFeedback.notifyPartialUndoRedo(player, isUndo, appliedBlocks, totalBlocks);
+                        } else {
+                            TerrainOperationFeedback.notifyUndoRedoComplete(player, isUndo, appliedBlocks);
                         }
                         onFinished.accept(true);
                     } finally {

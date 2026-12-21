@@ -131,11 +131,7 @@ public class HeightSection extends SidebarSection {
     }
 
     private PushdozerConfig.HeightMode getEffectiveHeightMode() {
-        if (config.isLockedOnceMode()) {
-            return PushdozerConfig.HeightMode.LOCKED_ONCE;
-        }
-        PushdozerConfig.HeightMode mode = config.getHeightMode();
-        return mode != null ? mode : PushdozerConfig.HeightMode.NO_LIMIT;
+        return config.getEffectiveHeightMode();
     }
 
     private static Text getModeLabel(PushdozerConfig.HeightMode mode) {
@@ -211,8 +207,7 @@ public class HeightSection extends SidebarSection {
         if (client != null && client.player != null) {
             int y = client.player.getBlockY() - 1;
             config.setLockedHeight(y);
-            config.setHeightMode(PushdozerConfig.HeightMode.CUSTOM);
-            config.setLockedOnceMode(true);
+            config.setHeightMode(PushdozerConfig.HeightMode.LOCKED_ONCE);
             PushdozerMod.saveConfig();
             host.requestRelayout();
             host.showActionBarMessage(Text.translatable("pushdozer.message.height_mode_locked_once", y));

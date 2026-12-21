@@ -134,6 +134,8 @@ public class BoneMealHandler implements TerrainToolHandler {
                     newStates
                 );
                 PushdozerMod.pushUndoAction(player, undoAction);
+                TerrainOperationFeedback.notifyOperationComplete(player,
+                    "pushdozer.message.blocks_changed", affectedPositions.size());
                 PushdozerMod.LOGGER.info("骨粉操作完成，检测到 {} 个方块变化", affectedPositions.size());
             }
         } finally {

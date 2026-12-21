@@ -20,6 +20,9 @@ public final class ShorelineHorizontalDistance {
     private ShorelineHorizontalDistance() {
     }
 
+    public record Result(Map<BlockPos, Integer> distances, boolean truncated) {
+    }
+
     public static Set<BlockPos> projectWaterColumns(Set<BlockPos> waterBlocks) {
         Set<BlockPos> columns = new HashSet<>();
         for (BlockPos water : waterBlocks) {
@@ -32,6 +35,13 @@ public final class ShorelineHorizontalDistance {
      * @return map of land column (y=0) to horizontal distance from water (1 = adjacent)
      */
     public static Map<BlockPos, Integer> compute(Set<BlockPos> waterBlocks, int maxDistance) {
+        return computeDetailed(waterBlocks, maxDistance).distances();
+    }
+
+    /**
+     * Same as {@link #compute} but reports whether the BFS hit {@link #MAX_COLUMNS}.
+     */
+    public static Result computeDetailed(Set<BlockPos> waterBlocks, int maxDistance) {
         Set<BlockPos> waterColumns = projectWaterColumns(waterBlocks);
         Map<BlockPos, Integer> distances = new HashMap<>();
         Queue<BlockPos> queue = new LinkedList<>();
@@ -47,7 +57,12 @@ public final class ShorelineHorizontalDistance {
             }
         }
 
-        while (!queue.isEmpty() && distances.size() < MAX_COLUMNS) {
+        boolean truncated = false;
+        while (!queue.isEmpty()) {
+            if (distances.size() >= MAX_COLUMNS) {
+                truncated = true;
+                break;
+            }
             BlockPos current = queue.poll();
             int currentDistance = distances.get(current);
             if (currentDistance >= maxDistance) {
@@ -59,11 +74,18 @@ public final class ShorelineHorizontalDistance {
                 if (waterColumns.contains(neighbor) || distances.containsKey(neighbor)) {
                     continue;
                 }
+                if (distances.size() >= MAX_COLUMNS) {
+                    truncated = true;
+                    break;
+                }
                 distances.put(neighbor, currentDistance + 1);
                 queue.add(neighbor);
             }
+            if (truncated) {
+                break;
+            }
         }
 
-        return distances;
+        return new Result(distances, truncated);
     }
 }

@@ -40,10 +40,53 @@ public final class TerrainOperationFeedback {
         }
     }
 
+    public static void notifyUndoRedoComplete(PlayerEntity player, boolean isUndo, int applied) {
+        if (player instanceof ServerPlayerEntity serverPlayer) {
+            String key = isUndo
+                ? "pushdozer.message.undo_redo.complete.undo"
+                : "pushdozer.message.undo_redo.complete.redo";
+            serverPlayer.sendMessage(Text.translatable(key, applied), true);
+        }
+    }
+
     public static void notifyEmptyBreakableList(PlayerEntity player) {
         LOGGER.debug("Excavation skipped for {}: breakable block list is empty", player.getName().getString());
         if (player instanceof ServerPlayerEntity serverPlayer) {
             serverPlayer.sendMessage(Text.translatable("pushdozer.message.operation_denied.empty_breakable_list"), true);
+        }
+    }
+
+    public static void notifyEmptyUndoRedo(PlayerEntity player, boolean isUndo) {
+        if (player instanceof ServerPlayerEntity serverPlayer) {
+            String key = isUndo
+                ? "pushdozer.message.undo_redo.empty.undo"
+                : "pushdozer.message.undo_redo.empty.redo";
+            serverPlayer.sendMessage(Text.translatable(key), true);
+        }
+    }
+
+    public static void notifyUndoRedoBusy(PlayerEntity player) {
+        if (player instanceof ServerPlayerEntity serverPlayer) {
+            serverPlayer.sendMessage(Text.translatable("pushdozer.message.undo_redo.busy"), true);
+        }
+    }
+
+    public static void notifyOperationComplete(PlayerEntity player, String translationKey, Object... args) {
+        if (player instanceof ServerPlayerEntity serverPlayer) {
+            serverPlayer.sendMessage(Text.translatable(translationKey, args), true);
+        }
+    }
+
+    public static void notifyShorelineTruncated(PlayerEntity player, boolean distance, boolean vegetation) {
+        if (!(player instanceof ServerPlayerEntity serverPlayer)) {
+            return;
+        }
+        if (distance && vegetation) {
+            serverPlayer.sendMessage(Text.translatable("pushdozer.message.shoreline.truncated.both"), true);
+        } else if (distance) {
+            serverPlayer.sendMessage(Text.translatable("pushdozer.message.shoreline.truncated.distance"), true);
+        } else if (vegetation) {
+            serverPlayer.sendMessage(Text.translatable("pushdozer.message.shoreline.truncated.vegetation"), true);
         }
     }
 
