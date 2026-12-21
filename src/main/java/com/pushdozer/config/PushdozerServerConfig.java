@@ -29,8 +29,14 @@ public class PushdozerServerConfig {
         .excludeFieldsWithoutExposeAnnotation()
         .create();
 
+    /** Soft upper bound for a single planned operation; 0 disables the check. */
+    public static final int DEFAULT_MAX_BLOCKS_PER_OPERATION = 250_000;
+    public static final int ABS_MAX_BLOCKS_PER_OPERATION = 1_000_000;
+
     @Expose
     private int maxBrushRadius = PushdozerConfig.MAX_BRUSH_RADIUS;
+    @Expose
+    private int maxBlocksPerOperation = DEFAULT_MAX_BLOCKS_PER_OPERATION;
     @Expose
     private int minPermissionLevel = 0;
     @Expose
@@ -171,6 +177,7 @@ public class PushdozerServerConfig {
 
     public void normalize() {
         maxBrushRadius = Math.clamp(maxBrushRadius, PushdozerConfig.MIN_BRUSH_RADIUS, PushdozerConfig.MAX_BRUSH_RADIUS);
+        maxBlocksPerOperation = Math.clamp(maxBlocksPerOperation, 0, ABS_MAX_BLOCKS_PER_OPERATION);
         minPermissionLevel = Math.clamp(minPermissionLevel, 0, 4);
         operationCooldownMs = Math.clamp(operationCooldownMs, 0L, 60_000L);
         if (allowedPlayers == null) {
@@ -187,6 +194,14 @@ public class PushdozerServerConfig {
 
     public void setMaxBrushRadius(int maxBrushRadius) {
         this.maxBrushRadius = Math.clamp(maxBrushRadius, PushdozerConfig.MIN_BRUSH_RADIUS, PushdozerConfig.MAX_BRUSH_RADIUS);
+    }
+
+    public int getMaxBlocksPerOperation() {
+        return maxBlocksPerOperation;
+    }
+
+    public void setMaxBlocksPerOperation(int maxBlocksPerOperation) {
+        this.maxBlocksPerOperation = Math.clamp(maxBlocksPerOperation, 0, ABS_MAX_BLOCKS_PER_OPERATION);
     }
 
     public int getMinPermissionLevel() {

@@ -50,4 +50,19 @@ class RampPathHandlerTest extends PushdozerTestBase {
         assertTrue(hasCore);
         assertTrue(hasSoftEdge);
     }
+
+    @Test
+    void computeRampColumns_evenWidthMatchesExactColumnCount() {
+        BlockPos start = new BlockPos(0, 64, 0);
+        BlockPos end = new BlockPos(20, 64, 0);
+
+        for (int width : new int[] {1, 2, 3, 4, 5, 8}) {
+            List<RampPathHandler.RampColumn> columns = RampPathHandler.computeRampColumns(start, end, width, 0);
+            long coreAtMid = columns.stream()
+                .filter(RampPathHandler.RampColumn::isCore)
+                .filter(c -> c.x() == 10)
+                .count();
+            assertEquals(width, coreAtMid, "width=" + width + " should span exactly that many core columns");
+        }
+    }
 }

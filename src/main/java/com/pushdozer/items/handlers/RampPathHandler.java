@@ -237,10 +237,15 @@ public class RampPathHandler implements TerrainToolHandler {
     /**
      * Computes all XZ columns covered by a ramp from {@code start} to {@code end}
      * with flat core width {@code width} and cosine-blended side margin {@code softEdge}.
+     * Core width is exact column count (even widths no longer span width+1 — PD-41).
      */
     public static List<RampColumn> computeRampColumns(BlockPos start, BlockPos end, int width, int softEdge) {
-        double halfWidth = Math.max(0.5, width / 2.0);
-        double totalRadius = halfWidth + Math.max(0, softEdge);
+        int safeWidth = Math.max(1, width);
+        int minLane = -((safeWidth - 1) / 2);
+        int maxLane = safeWidth / 2;
+        double coreOuter = safeWidth / 2.0;
+        double soft = Math.max(0, softEdge);
+        double totalRadius = coreOuter + soft;
         int pad = (int) Math.ceil(totalRadius);
 
         int minX = Math.min(start.getX(), end.getX()) - pad;
@@ -250,7 +255,10 @@ public class RampPathHandler implements TerrainToolHandler {
 
         double dx = end.getX() - start.getX();
         double dz = end.getZ() - start.getZ();
-        double lenSq = dx * dx + dz * dz;
+        double len = Math.hypot(dx, dz);
+        double lenSq = len * len;
+        double nx = len > 1e-6 ? -dz / len : 0.0;
+        double nz = len > 1e-6 ? dx / len : 1.0;
 
         List<RampColumn> result = new ArrayList<>();
         for (int x = minX; x <= maxX; x++) {
@@ -261,17 +269,19 @@ public class RampPathHandler implements TerrainToolHandler {
                 double t = (lenSq > 1e-6) ? Math.clamp((px * dx + pz * dz) / lenSq, 0.0, 1.0) : 0.0;
                 double closestX = start.getX() + t * dx;
                 double closestZ = start.getZ() + t * dz;
-                double dist = Math.hypot(x - closestX, z - closestZ);
-
-                if (dist > totalRadius) {
+                double lateralX = x - closestX;
+                double lateralZ = z - closestZ;
+                double dist = Math.hypot(lateralX, lateralZ);
+                if (dist > totalRadius + 0.5) {
                     continue;
                 }
 
+                int lane = (int) Math.round(lateralX * nx + lateralZ * nz);
                 int rampY = (int) Math.round(start.getY() + t * (end.getY() - start.getY()));
-                if (dist <= halfWidth) {
+                if (lane >= minLane && lane <= maxLane) {
                     result.add(new RampColumn(x, z, rampY, 1.0, true));
-                } else if (softEdge > 0) {
-                    double ratio = (dist - halfWidth) / softEdge;
+                } else if (soft > 0 && dist <= totalRadius) {
+                    double ratio = (dist - coreOuter) / soft;
                     double blend = 0.5 * (1.0 + Math.cos(Math.PI * Math.clamp(ratio, 0.0, 1.0)));
                     if (blend > 0.01) {
                         result.add(new RampColumn(x, z, rampY, blend, false));

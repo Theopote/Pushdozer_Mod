@@ -85,6 +85,28 @@ class OperationPermissionsTest extends PushdozerTestBase {
     }
 
     @Test
+    void deniesOversizedVolumeBudget() {
+        PushdozerServerConfig serverCfg = new PushdozerServerConfig();
+        serverCfg.setMaxBlocksPerOperation(1_000);
+        PushdozerServerConfig.setInstanceForTest(serverCfg);
+
+        ServerPlayerEntity player = mockPlayer();
+        Mockito.when(player.getName()).thenReturn(Text.literal("test"));
+        ServerWorld world = Mockito.mock(ServerWorld.class);
+        MinecraftServer server = Mockito.mock(MinecraftServer.class);
+        Mockito.when(world.getServer()).thenReturn(server);
+        Mockito.when(server.isSingleplayer()).thenReturn(false);
+        Mockito.when(player.getEntityWorld()).thenReturn(world);
+
+        PushdozerConfig config = new PushdozerConfig();
+        config.setGeometryType(PushdozerConfig.GeometryType.SPHERE);
+        config.setSphereRadius(32);
+
+        assertFalse(OperationPermissions.checkForTerrainOperation(player, world, config));
+        Mockito.verify(player).sendMessage(Mockito.any(), Mockito.eq(true));
+    }
+
+    @Test
     void activeBrushDimensionIgnoresUnusedGeometryFields() {
         PushdozerConfig config = new PushdozerConfig();
         config.setGeometryType(PushdozerConfig.GeometryType.BOX);

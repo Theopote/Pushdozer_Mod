@@ -48,6 +48,9 @@ public final class OperationPermissions {
         if (config != null && !checkBrushSize(player, resolveBrushFootprint(config), serverConfig)) {
             return false;
         }
+        if (config != null && !checkVolumeBudget(player, config, serverConfig)) {
+            return false;
+        }
         // Cooldown is checked here but recorded only after a successful edit (PD-33).
         return isCooldownClear(player, serverConfig);
     }
@@ -153,6 +156,26 @@ public final class OperationPermissions {
             brushSize,
             PushdozerConfig.MIN_BRUSH_RADIUS,
             maxAllowed
+        ));
+        return false;
+    }
+
+    private static boolean checkVolumeBudget(PlayerEntity player, PushdozerConfig config,
+                                             PushdozerServerConfig serverConfig) {
+        int maxBlocks = serverConfig.getMaxBlocksPerOperation();
+        if (maxBlocks <= 0) {
+            return true;
+        }
+        int estimated = BrushVolumeEstimator.estimate(config);
+        if (estimated <= maxBlocks) {
+            return true;
+        }
+        LOGGER.warn("玩家 {} 操作被拒绝：预估方块量 {} 超过单次上限 {}",
+            player.getName().getString(), estimated, maxBlocks);
+        notifyDenied(player, Text.translatable(
+            "pushdozer.message.operation_denied.volume_too_large",
+            estimated,
+            maxBlocks
         ));
         return false;
     }

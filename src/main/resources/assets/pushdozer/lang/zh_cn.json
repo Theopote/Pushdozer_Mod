@@ -65,6 +65,7 @@
   "pushdozer.message.unlocked_direction": "已解锁视角方向",
   "pushdozer.message.cannot_break_below": "无法破坏低于锁定标高的方块（Y=%d）",
   "pushdozer.message.operation_denied.brush_too_large": "笔刷尺寸 %d 超出允许范围（%d–%d），请在配置中调整。",
+  "pushdozer.message.operation_denied.volume_too_large": "预估 %1$s 个方块超过服务器单次上限 %2$s，请减小笔刷",
   "pushdozer.message.operation_denied.region_busy": "目标区域正在处理中，请等待当前编辑完成。",
   "pushdozer.message.operation_denied.undo_conflict": "无法撤销/重做：区域繁忙或方块已被改变。",
   "pushdozer.message.operation_denied.empty_breakable_list": "挖掘白名单为空：请先在配置中选择可挖掘的方块。",
