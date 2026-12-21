@@ -51,4 +51,7 @@ public interface TerrainToolHandler {
 
     default void handleRampPath(PlayerEntity player, World world, PushdozerConfig config) {
     }
+
+    default void handleFlatten(PlayerEntity player, World world, PushdozerConfig config) {
+    }
 }

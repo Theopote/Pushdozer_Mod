@@ -35,6 +35,8 @@ public class BrushConfig {
     @Expose
     private PushdozerConfig.BrushAnchor brushAnchor = PushdozerConfig.BrushAnchor.CENTER;
     @Expose
+    private PushdozerConfig.BrushFalloff brushFalloff = PushdozerConfig.BrushFalloff.COSINE;
+    @Expose
     private int radius = 5;
     @Expose
     private int length = 5;
@@ -122,6 +124,15 @@ public class BrushConfig {
 
     public void setBrushAnchor(PushdozerConfig.BrushAnchor brushAnchor) {
         this.brushAnchor = brushAnchor != null ? brushAnchor : PushdozerConfig.BrushAnchor.CENTER;
+        onChange.onConfigChanged();
+    }
+
+    public PushdozerConfig.BrushFalloff getBrushFalloff() {
+        return brushFalloff != null ? brushFalloff : PushdozerConfig.BrushFalloff.COSINE;
+    }
+
+    public void setBrushFalloff(PushdozerConfig.BrushFalloff brushFalloff) {
+        this.brushFalloff = brushFalloff != null ? brushFalloff : PushdozerConfig.BrushFalloff.COSINE;
         onChange.onConfigChanged();
     }
 

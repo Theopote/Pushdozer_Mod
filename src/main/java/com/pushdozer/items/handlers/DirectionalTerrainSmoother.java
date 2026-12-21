@@ -1,5 +1,6 @@
 package com.pushdozer.items.handlers;
 
+import com.pushdozer.config.PushdozerConfig;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.HashMap;
@@ -24,8 +25,14 @@ final class DirectionalTerrainSmoother {
         float terrainSmoothWeight,
         float spatialSmoothBlend,
         float maxDeltaPerStroke,
-        int brushRadius
+        int brushRadius,
+        PushdozerConfig.BrushFalloff brushFalloff
     ) {
+        Params(int direction, float heightDelta, float terrainSmoothWeight,
+               float spatialSmoothBlend, float maxDeltaPerStroke, int brushRadius) {
+            this(direction, heightDelta, terrainSmoothWeight, spatialSmoothBlend,
+                maxDeltaPerStroke, brushRadius, PushdozerConfig.BrushFalloff.COSINE);
+        }
     }
 
     static Map<BlockPos, Integer> computeTargetHeights(
@@ -98,7 +105,7 @@ final class DirectionalTerrainSmoother {
         float finalHeight = planned * (1.0f - blend) + smoothed * blend;
 
         float edgeFalloff = AbstractTerrainToolHandler.calculateBrushEdgeFalloff(
-            columnXZ, brushCenter, params.brushRadius);
+            columnXZ, brushCenter, params.brushRadius, params.brushFalloff);
         float rawDelta = (finalHeight - originalHeight) * edgeFalloff;
         float delta = clampDirectionalDelta(rawDelta, params.direction, params.maxDeltaPerStroke);
 

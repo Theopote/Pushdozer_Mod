@@ -154,7 +154,7 @@ public class HeightSection extends SidebarSection {
             return false;
         }
         return switch (mode) {
-            case EXCAVATE, PLACE, SHORELINE_PROCESS -> true;
+            case EXCAVATE, PLACE, FLATTEN, SHORELINE_PROCESS -> true;
             case FLUID_FILL -> config.getFluid().getOperation() == PushdozerConfig.FluidOperation.FILL;
             default -> false;
         };
@@ -178,6 +178,11 @@ public class HeightSection extends SidebarSection {
                 case NO_LIMIT -> Text.translatable("pushdozer.height.semantic.unlimited");
                 case FOLLOW_PLAYER -> Text.translatable("pushdozer.height.semantic.place_follow");
                 case LOCKED_ONCE, CUSTOM -> Text.translatable("pushdozer.height.semantic.place_fixed", lockedY);
+            };
+            case FLATTEN -> switch (hm) {
+                case NO_LIMIT -> Text.translatable("pushdozer.height.semantic.flatten_aim");
+                case FOLLOW_PLAYER -> Text.translatable("pushdozer.height.semantic.flatten_follow");
+                case LOCKED_ONCE, CUSTOM -> Text.translatable("pushdozer.height.semantic.flatten_fixed", lockedY);
             };
             case FLUID_FILL -> {
                 if (config.getFluid().getOperation() == PushdozerConfig.FluidOperation.DRAIN) {

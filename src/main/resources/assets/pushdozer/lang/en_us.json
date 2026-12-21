@@ -466,5 +466,21 @@
   "pushdozer.message.eyedropper.ramp_picked": "Sampled ramp surface: %s",
   "pushdozer.message.eyedropper.surface_picked": "Sampled %s for surface convert",
   "pushdozer.message.eyedropper.excavate_added": "Added %s to excavate whitelist",
-  "pushdozer.message.eyedropper.already_in_list": "%s is already in the list"
+  "pushdozer.message.eyedropper.already_in_list": "%s is already in the list",
+  "pushdozer.mode.flatten": "Flatten to Height",
+  "pushdozer.info.flatten.hint": "Cuts & fills to target height (or aimed Y)",
+  "pushdozer.mode_group.shaping": "Terrain Shaping",
+  "pushdozer.mode_group.surface": "Surface & Texture",
+  "pushdozer.mode_group.vegetation": "Vegetation",
+  "pushdozer.mode_group.engineering": "Fluids & Engineering",
+  "pushdozer.config.brush_falloff": "Edge Falloff",
+  "pushdozer.tooltip.brush_falloff": "Weight curve near brush edges (Hard = crisp step; Linear/Cosine/Gaussian = smooth blend for Flatten, Smooth, and Roughen)",
+  "pushdozer.brush.falloff.hard": "Hard",
+  "pushdozer.brush.falloff.linear": "Linear",
+  "pushdozer.brush.falloff.cosine": "Cosine",
+  "pushdozer.brush.falloff.gaussian": "Gaussian",
+  "pushdozer.hud.undo_depth": "Undo:%d/%d",
+  "pushdozer.height.semantic.flatten_aim": "Active mode: flatten to aimed Y",
+  "pushdozer.height.semantic.flatten_follow": "Active mode: flatten to feet−1",
+  "pushdozer.height.semantic.flatten_fixed": "Active mode: flatten to Y = %d"
 }

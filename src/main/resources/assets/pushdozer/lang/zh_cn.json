@@ -467,5 +467,21 @@
   "pushdozer.message.eyedropper.ramp_picked": "已吸取坡道路面：%s",
   "pushdozer.message.eyedropper.surface_picked": "已将 %s 设为表层转换方块",
   "pushdozer.message.eyedropper.excavate_added": "已将 %s 加入挖掘白名单",
-  "pushdozer.message.eyedropper.already_in_list": "%s 已在当前列表中"
+  "pushdozer.message.eyedropper.already_in_list": "%s 已在当前列表中",
+  "pushdozer.mode.flatten": "整平到标高",
+  "pushdozer.info.flatten.hint": "挖高填低整平至标高（不限时取瞄准高度）",
+  "pushdozer.mode_group.shaping": "地形塑形",
+  "pushdozer.mode_group.surface": "地表纹理",
+  "pushdozer.mode_group.vegetation": "生态植被",
+  "pushdozer.mode_group.engineering": "水体与工程",
+  "pushdozer.config.brush_falloff": "边缘衰减",
+  "pushdozer.tooltip.brush_falloff": "控制笔刷边缘权重过渡曲线（硬边=齐平切割，线性/余弦/高斯=渐进柔和过渡；作用于整平、平滑与表面粗糙）",
+  "pushdozer.brush.falloff.hard": "硬边",
+  "pushdozer.brush.falloff.linear": "线性",
+  "pushdozer.brush.falloff.cosine": "余弦",
+  "pushdozer.brush.falloff.gaussian": "高斯",
+  "pushdozer.hud.undo_depth": "撤销:%d/%d",
+  "pushdozer.height.semantic.flatten_aim": "当前模式：整平到瞄准 Y",
+  "pushdozer.height.semantic.flatten_follow": "当前模式：整平到脚下−1",
+  "pushdozer.height.semantic.flatten_fixed": "当前模式：整平到 Y = %d"
 }

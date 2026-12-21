@@ -114,6 +114,7 @@ public class WorkModeSection extends SidebarSection {
             case SHORELINE_PROCESS -> layoutShoreline(contentX, currentY, contentWidth);
             case FLUID_FILL -> layoutFluidFill(contentX, currentY, contentWidth);
             case RAMP_PATH -> layoutRampPath(contentX, currentY, contentWidth);
+            case FLATTEN -> layoutFlatten(contentX, currentY, contentWidth);
         };
 
         return currentY - SidebarStyle.ROW_GAP;
@@ -186,15 +187,44 @@ public class WorkModeSection extends SidebarSection {
     // ==================== Flyout ====================
 
     private void openFlyout(int anchorY) {
-        List<FlyoutSelectionPopup.Option<PushdozerConfig.WorkMode>> options = new ArrayList<>();
-        for (PushdozerConfig.WorkMode mode : getVisibleWorkModes()) {
-            options.add(new FlyoutSelectionPopup.Option<>(mode, mode.getDisplayText()));
-        }
+        List<FlyoutSelectionPopup.Group<PushdozerConfig.WorkMode>> groups = List.of(
+            new FlyoutSelectionPopup.Group<>(
+                Text.translatable("pushdozer.mode_group.shaping"),
+                List.of(
+                    modeOption(PushdozerConfig.WorkMode.EXCAVATE),
+                    modeOption(PushdozerConfig.WorkMode.PLACE),
+                    modeOption(PushdozerConfig.WorkMode.FLATTEN),
+                    modeOption(PushdozerConfig.WorkMode.SMOOTH)
+                )
+            ),
+            new FlyoutSelectionPopup.Group<>(
+                Text.translatable("pushdozer.mode_group.surface"),
+                List.of(
+                    modeOption(PushdozerConfig.WorkMode.SURFACE_ROUGHEN),
+                    modeOption(PushdozerConfig.WorkMode.SURFACE_CONVERT),
+                    modeOption(PushdozerConfig.WorkMode.SHORELINE_PROCESS)
+                )
+            ),
+            new FlyoutSelectionPopup.Group<>(
+                Text.translatable("pushdozer.mode_group.vegetation"),
+                List.of(
+                    modeOption(PushdozerConfig.WorkMode.BATCH_PLANT),
+                    modeOption(PushdozerConfig.WorkMode.BONE_MEAL)
+                )
+            ),
+            new FlyoutSelectionPopup.Group<>(
+                Text.translatable("pushdozer.mode_group.engineering"),
+                List.of(
+                    modeOption(PushdozerConfig.WorkMode.FLUID_FILL),
+                    modeOption(PushdozerConfig.WorkMode.RAMP_PATH)
+                )
+            )
+        );
 
-        FlyoutSelectionPopup<PushdozerConfig.WorkMode> popup = new FlyoutSelectionPopup<>(
+        FlyoutSelectionPopup<PushdozerConfig.WorkMode> popup = FlyoutSelectionPopup.grouped(
             FLYOUT_ID,
             Text.translatable("pushdozer.panel.work_mode_selection.title"),
-            options,
+            groups,
             () -> normalizeWorkMode(config.getWorkMode()),
             selected -> {
                 config.setWorkMode(selected);
@@ -207,6 +237,10 @@ public class WorkModeSection extends SidebarSection {
             2
         );
         host.toggleFlyout(popup, anchorY);
+    }
+
+    private static FlyoutSelectionPopup.Option<PushdozerConfig.WorkMode> modeOption(PushdozerConfig.WorkMode mode) {
+        return new FlyoutSelectionPopup.Option<>(mode, mode.getDisplayText());
     }
 
     private static List<PushdozerConfig.WorkMode> getVisibleWorkModes() {
@@ -1379,6 +1413,17 @@ public class WorkModeSection extends SidebarSection {
             ramp.setSurfaceBlockId("minecraft:cobblestone");
         });
         return currentY;
+    }
+
+    // ==================== 11. Flatten / Level ====================
+
+    private int layoutFlatten(int x, int y, int width) {
+        mutedHintLine = new MutedHintLine(
+            x, y, width,
+            Text.translatable("pushdozer.info.flatten.hint"),
+            SidebarStyle.COLOR_MUTED_TEXT
+        );
+        return y + SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
     }
 
     // ==================== Helpers & Custom Sliders ====================

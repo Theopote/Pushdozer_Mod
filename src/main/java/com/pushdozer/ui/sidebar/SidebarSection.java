@@ -10,19 +10,48 @@ import net.minecraft.text.Text;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Base class for a visual section card inside the scrollable left sidebar.
+ * Supports clicking the section header to collapse/expand while remembering state across opens.
  */
 public abstract class SidebarSection {
+    private static final Map<String, Boolean> COLLAPSED_STATES = new HashMap<>();
+
     protected final List<ClickableWidget> widgets = new ArrayList<>();
     @Nullable
     private ClickableWidget activeWidget;
+    @Nullable
+    private Runnable onCollapseToggle;
+    private boolean collapsed;
     protected int x;
     protected int y;
     protected int width;
     protected int height;
+
+    protected SidebarSection() {
+        this.collapsed = COLLAPSED_STATES.getOrDefault(getClass().getSimpleName(), false);
+    }
+
+    public void setOnCollapseToggle(@Nullable Runnable onCollapseToggle) {
+        this.onCollapseToggle = onCollapseToggle;
+    }
+
+    public boolean isCollapsed() {
+        return collapsed;
+    }
+
+    public void setCollapsed(boolean collapsed) {
+        this.collapsed = collapsed;
+        COLLAPSED_STATES.put(getClass().getSimpleName(), collapsed);
+    }
+
+    protected int getHeaderHeight() {
+        return SidebarStyle.CARD_PADDING * 2 + SidebarStyle.CARD_TITLE_HEIGHT;
+    }
 
     protected abstract Text getTitle();
 
@@ -42,15 +71,18 @@ public abstract class SidebarSection {
         this.widgets.clear();
         this.activeWidget = null;
 
+        int headerH = getHeaderHeight();
+        if (collapsed) {
+            this.height = headerH;
+            return;
+        }
+
         int contentX = x + SidebarStyle.CARD_PADDING;
         int contentY = y + SidebarStyle.CARD_PADDING + SidebarStyle.CARD_TITLE_HEIGHT + 1;
         int contentWidth = width - SidebarStyle.CARD_PADDING * 2;
 
         int endY = layoutContent(contentX, contentY, contentWidth);
-        this.height = Math.max(
-            SidebarStyle.CARD_PADDING * 2 + SidebarStyle.CARD_TITLE_HEIGHT,
-            endY - y + SidebarStyle.CARD_PADDING
-        );
+        this.height = Math.max(headerH, endY - y + SidebarStyle.CARD_PADDING);
     }
 
     public int getX() {
@@ -75,7 +107,15 @@ public abstract class SidebarSection {
         SidebarStyle.drawBorder(context, x, y, width, height, SidebarStyle.COLOR_CARD_BORDER);
         context.fill(x, y + 1, x + 2, y + height - 1, SidebarStyle.COLOR_CARD_ACCENT);
 
-        // Section title
+        int headerH = getHeaderHeight();
+        boolean headerHovered = allowHover
+            && mouseX >= x && mouseX <= x + width
+            && mouseY >= y && mouseY < y + headerH;
+        if (headerHovered) {
+            context.fill(x + 2, y + 1, x + width - 1, y + headerH - 1, 0x22FFFFFF);
+        }
+
+        // Section title & collapse indicator
         if (textRenderer != null) {
             context.drawText(
                 textRenderer,
@@ -85,6 +125,20 @@ public abstract class SidebarSection {
                 SidebarStyle.COLOR_SECTION_TITLE,
                 false
             );
+            String chevron = collapsed ? "▸" : "▾";
+            int cw = textRenderer.getWidth(chevron);
+            context.drawText(
+                textRenderer,
+                chevron,
+                x + width - SidebarStyle.CARD_PADDING - cw - 1,
+                y + SidebarStyle.CARD_PADDING,
+                headerHovered ? 0xFFFFFFFF : SidebarStyle.COLOR_MUTED_TEXT,
+                false
+            );
+        }
+
+        if (collapsed) {
+            return;
         }
 
         int effectiveMouseX = allowHover ? mouseX : -1;
@@ -113,6 +167,17 @@ public abstract class SidebarSection {
 
     public boolean mouseClicked(Click click, boolean doubleClick) {
         this.activeWidget = null;
+        int headerH = getHeaderHeight();
+        if (click.x() >= x && click.x() <= x + width && click.y() >= y && click.y() < y + headerH) {
+            setCollapsed(!collapsed);
+            if (onCollapseToggle != null) {
+                onCollapseToggle.run();
+            }
+            return true;
+        }
+        if (collapsed) {
+            return false;
+        }
         for (ClickableWidget widget : widgets) {
             if (widget.visible && widget.isMouseOver(click.x(), click.y())) {
                 this.activeWidget = widget;

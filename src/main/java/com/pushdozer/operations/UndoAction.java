@@ -26,7 +26,8 @@ public class UndoAction {
         BATCH_PLANT,
         SHORELINE_PROCESS,
         FLUID_FILL,
-        RAMP_PATH
+        RAMP_PATH,
+        FLATTEN
     }
 
     private final ActionType type;

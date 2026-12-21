@@ -91,7 +91,8 @@ abstract class AbstractDirectionalSmoothHandler extends AbstractTerrainToolHandl
             applySmootherstep(strength),
             config.getDirectionalSmoothBlend(),
             getMaxDeltaPerStroke(),
-            getEffectiveBrushRadius(config)
+            getEffectiveBrushRadius(config),
+            config.getBrushFalloff()
         );
     }
 }

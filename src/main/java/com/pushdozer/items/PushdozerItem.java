@@ -74,6 +74,7 @@ public class PushdozerItem extends Item {
                     case SHORELINE_PROCESS -> handler.handleShorelineProcess(player, world, config);
                     case FLUID_FILL -> handler.handleFluidFill(player, world, config);
                     case RAMP_PATH -> handler.handleRampPath(player, world, config);
+                    case FLATTEN -> handler.handleFlatten(player, world, config);
                 }
             } else {
                 PushdozerMod.LOGGER.warn("No handler registered for work mode: {}", currentMode);

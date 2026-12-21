@@ -269,23 +269,45 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
 
     /** Cosine edge falloff from 80% to 100% of brush radius (0 at edge, 1 in core). */
     protected static float calculateBrushEdgeFalloff(BlockPos columnXZ, BlockPos brushCenter, int brushRadius) {
+        return calculateBrushEdgeFalloff(columnXZ, brushCenter, brushRadius, PushdozerConfig.BrushFalloff.COSINE);
+    }
+
+    /** Configurable brush falloff curve (HARD / LINEAR / COSINE / GAUSSIAN). */
+    public static float calculateBrushEdgeFalloff(BlockPos columnXZ, BlockPos brushCenter,
+                                                  int brushRadius, PushdozerConfig.BrushFalloff falloff) {
+        PushdozerConfig.BrushFalloff curve = falloff != null ? falloff : PushdozerConfig.BrushFalloff.COSINE;
+        if (brushRadius <= 0) {
+            return 1.0f;
+        }
         int dx = columnXZ.getX() - brushCenter.getX();
         int dz = columnXZ.getZ() - brushCenter.getZ();
         float distanceSq = dx * dx + dz * dz;
-
-        float innerRadius = brushRadius * 0.8f;
         float outerRadiusSq = (float) brushRadius * brushRadius;
-        float innerRadiusSq = innerRadius * innerRadius;
 
-        if (distanceSq <= innerRadiusSq) {
-            return 1.0f;
+        if (curve == PushdozerConfig.BrushFalloff.HARD) {
+            return distanceSq <= outerRadiusSq ? 1.0f : 0.0f;
         }
         if (distanceSq >= outerRadiusSq) {
             return 0.0f;
         }
 
-        float t = (distanceSq - innerRadiusSq) / (outerRadiusSq - innerRadiusSq);
-        t = Math.clamp(t, 0.0f, 1.0f);
+        if (curve == PushdozerConfig.BrushFalloff.GAUSSIAN) {
+            float rNormSq = distanceSq / outerRadiusSq;
+            double raw = Math.exp(-3.0 * rNormSq);
+            double edge = Math.exp(-3.0);
+            return Math.clamp((float) ((raw - edge) / (1.0 - edge)), 0.0f, 1.0f);
+        }
+
+        float innerRadius = brushRadius * (curve == PushdozerConfig.BrushFalloff.LINEAR ? 0.5f : 0.8f);
+        float innerRadiusSq = innerRadius * innerRadius;
+        if (distanceSq <= innerRadiusSq) {
+            return 1.0f;
+        }
+
+        float t = Math.clamp((distanceSq - innerRadiusSq) / (outerRadiusSq - innerRadiusSq), 0.0f, 1.0f);
+        if (curve == PushdozerConfig.BrushFalloff.LINEAR) {
+            return 1.0f - t;
+        }
         return (float) (Math.cos(t * Math.PI) * 0.5 + 0.5);
     }
 

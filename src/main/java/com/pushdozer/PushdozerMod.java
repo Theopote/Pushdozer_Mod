@@ -126,6 +126,7 @@ public class PushdozerMod implements ModInitializer {
         handlerRegistry.register(WorkMode.SHORELINE_PROCESS, new ShorelineProcessHandler());
         handlerRegistry.register(WorkMode.FLUID_FILL, new FluidFillHandler());
         handlerRegistry.register(WorkMode.RAMP_PATH, new RampPathHandler());
+        handlerRegistry.register(WorkMode.FLATTEN, new FlattenHandler());
 
         LOGGER.info("Registered {} terrain tool handlers", handlerRegistry.size());
     }

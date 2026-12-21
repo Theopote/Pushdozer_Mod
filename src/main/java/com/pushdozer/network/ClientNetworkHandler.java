@@ -1,6 +1,7 @@
 package com.pushdozer.network;
 
 import com.pushdozer.client.RampAnchorClientState;
+import com.pushdozer.client.UndoStatusClientState;
 import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.util.ExceptionPolicy;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -64,6 +65,13 @@ public class ClientNetworkHandler {
                     RampAnchorClientState.clear();
                 }
             })
+        );
+
+        ClientPlayNetworking.registerGlobalReceiver(
+            UndoStatusPayload.ID,
+            (payload, context) -> context.client().execute(() ->
+                UndoStatusClientState.update(payload.undoCount(), payload.redoCount(), payload.maxSteps())
+            )
         );
     }
     

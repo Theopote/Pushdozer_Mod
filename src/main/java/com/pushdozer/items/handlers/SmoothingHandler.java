@@ -45,7 +45,7 @@ public class SmoothingHandler extends AbstractTerrainToolHandler {
         }
 
         float mappedStrength = applySmoothstep(config.getSmoothStrength());
-        float falloff = calculateBrushEdgeFalloff(columnXZ, brushCenter, brushRadius);
+        float falloff = calculateBrushEdgeFalloff(columnXZ, brushCenter, brushRadius, config.getBrushFalloff());
         float targetHeight = blendHeightWithStrengthAndFalloff(
             originalHeight, smoothedHeight, mappedStrength, falloff);
         targetHeight = clampHeightDelta(originalHeight, targetHeight, MAX_HEIGHT_DELTA);

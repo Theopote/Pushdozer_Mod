@@ -6,6 +6,7 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.CyclingButtonWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
@@ -54,7 +55,26 @@ public class BrushShapeSection extends SidebarSection {
 
         currentY = addGeometrySliders(type, contentX, currentY, contentWidth);
         currentY = addAnchorRow(contentX, currentY, contentWidth);
+        currentY = addFalloffRow(contentX, currentY, contentWidth);
         return currentY - SidebarStyle.ROW_GAP;
+    }
+
+    private int addFalloffRow(int x, int y, int width) {
+        CyclingButtonWidget<PushdozerConfig.BrushFalloff> falloffButton = CyclingButtonWidget
+            .builder(PushdozerConfig.BrushFalloff::getDisplayText)
+            .values(PushdozerConfig.BrushFalloff.values())
+            .initially(config.getBrushFalloff())
+            .build(
+                x, y, width, SidebarStyle.ROW_HEIGHT,
+                Text.translatable("pushdozer.config.brush_falloff"),
+                (btn, falloff) -> {
+                    config.setBrushFalloff(falloff);
+                    PushdozerMod.saveConfig();
+                }
+            );
+        falloffButton.setTooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.brush_falloff")));
+        widgets.add(falloffButton);
+        return y + SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
     }
 
     private int addAnchorRow(int x, int y, int width) {

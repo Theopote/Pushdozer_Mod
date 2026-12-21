@@ -124,7 +124,7 @@ public class SurfaceRoughenHandler extends AbstractTerrainToolHandler {
         float smoothDelta = smoothingIntensity * (smoothedHeight - originalHeight);
         float noiseDelta = computeNoiseDelta(currentColumn, columnXZ);
 
-        float falloff = calculateBrushEdgeFalloff(columnXZ, brushCenter, brushRadius);
+        float falloff = calculateBrushEdgeFalloff(columnXZ, brushCenter, brushRadius, config.getBrushFalloff());
         float targetHeight = originalHeight + falloff * (smoothDelta + noiseDelta);
 
         return Math.round(targetHeight);

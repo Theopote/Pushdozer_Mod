@@ -58,7 +58,7 @@ public class AdaptiveSmoothHandler extends AbstractTerrainToolHandler {
             originalHeight, multiScaleHeight, detectStructuralFeature(columns, currentColumn, columnXZ));
 
         float mappedStrength = applySmootherstep(config.getSmoothStrength());
-        float falloff = calculateBrushEdgeFalloff(columnXZ, brushCenter, brushRadius);
+        float falloff = calculateBrushEdgeFalloff(columnXZ, brushCenter, brushRadius, config.getBrushFalloff());
         float targetHeight = blendHeightWithStrengthAndFalloff(
             originalHeight, protectedHeight, mappedStrength, falloff);
 

@@ -3,7 +3,9 @@ package com.pushdozer;
 import com.pushdozer.client.KeyBindings;
 import com.pushdozer.client.PushdozerHudOverlay;
 import com.pushdozer.client.QuickScrollAdjuster;
+import com.pushdozer.client.RampAnchorClientState;
 import com.pushdozer.client.StrokeSessionController;
+import com.pushdozer.client.UndoStatusClientState;
 import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.items.PushdozerItem;
 import com.pushdozer.network.ClientNetworkHandler;
@@ -56,9 +58,11 @@ public class PushdozerClient implements ClientModInitializer {
             ClientNetworkHandler.sendConfigSync(PushdozerConfig.getInstance())
         );
 
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
-            StrokeSessionController.reset()
-        );
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            StrokeSessionController.reset();
+            RampAnchorClientState.clear();
+            UndoStatusClientState.clear();
+        });
     }
 
     private void onWorldRenderEndMain(WorldRenderContext context) {

@@ -62,7 +62,7 @@ public final class PushdozerHudOverlay {
         }
 
         Text line1 = buildModeLine(config, client.player);
-        Text line2 = buildBrushLine(config);
+        Text line2 = buildUndoLine();
         Text line3 = buildStatusLine(config, client.player);
 
         int maxTextWidth = Math.max(
@@ -74,7 +74,13 @@ public final class PushdozerHudOverlay {
         int boxHeight = PAD_Y * 2 + lineHeight * 3 + LINE_GAP * 2;
 
         int x = MARGIN;
-        int y = context.getScaledWindowHeight() - boxHeight - MARGIN;
+        int scaledWidth = context.getScaledWindowWidth();
+        int scaledHeight = context.getScaledWindowHeight();
+        // Vanilla hotbar spans [scaledWidth/2 - 91, scaledWidth/2 + 91] at bottom 22px (plus offhand slot up to 29px left)
+        int hotbarSafeLeft = scaledWidth / 2 - 91 - 4;
+        int y = (x + boxWidth > hotbarSafeLeft)
+            ? scaledHeight - 26 - boxHeight
+            : scaledHeight - boxHeight - MARGIN;
 
         // Semi-transparent dark card with gold left accent bar
         context.fill(x, y, x + boxWidth, y + boxHeight, 0xB8121216);
@@ -157,22 +163,11 @@ public final class PushdozerHudOverlay {
         return String.format("L=%d ΔY=%s%d %d%%", distInt, dySign, m.deltaY(), gradeInt);
     }
 
-    private static Text buildBrushLine(PushdozerConfig config) {
-        PushdozerConfig.GeometryType type = config.getGeometryType();
-        if (type == null) {
-            type = PushdozerConfig.GeometryType.SPHERE;
-        }
-
-        String dims = formatBrushDimensions(config, type);
-        var line = type.getDisplayText().copy()
-            .append(Text.literal("  " + dims).formatted(Formatting.AQUA));
-        PushdozerConfig.BrushAnchor anchor = config.getBrushAnchor();
-        if (anchor != null && anchor != PushdozerConfig.BrushAnchor.CENTER) {
-            line.append(Text.literal(" [").formatted(Formatting.DARK_GRAY))
-                .append(anchor.getDisplayText().copy().formatted(Formatting.LIGHT_PURPLE))
-                .append(Text.literal("]").formatted(Formatting.DARK_GRAY));
-        }
-        return line;
+    private static Text buildUndoLine() {
+        int undoCount = UndoStatusClientState.getUndoCount();
+        int maxSteps = UndoStatusClientState.getMaxSteps();
+        Formatting undoColor = undoCount > 0 ? Formatting.AQUA : Formatting.GRAY;
+        return Text.translatable("pushdozer.hud.undo_depth", undoCount, maxSteps).formatted(undoColor);
     }
 
     public static String formatBrushDimensions(PushdozerConfig config, PushdozerConfig.GeometryType type) {

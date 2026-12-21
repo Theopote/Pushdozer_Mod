@@ -30,6 +30,7 @@ public final class PushdozerPayloads {
         }
         PayloadTypeRegistry.playS2C().register(TerrainOperationPayload.ID, TerrainOperationPayload.CODEC);
         PayloadTypeRegistry.playS2C().register(RampAnchorPayload.ID, RampAnchorPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(UndoStatusPayload.ID, UndoStatusPayload.CODEC);
         s2cRegistered = true;
     }
 }

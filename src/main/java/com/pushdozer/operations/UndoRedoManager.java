@@ -1,9 +1,11 @@
 package com.pushdozer.operations;
 
+import com.pushdozer.network.UndoStatusPayload;
 import com.pushdozer.util.ExceptionPolicy;
 import com.pushdozer.util.OperationPermissions;
 import com.pushdozer.util.TerrainOperationFeedback;
 import com.pushdozer.util.WorldBounds;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -142,6 +144,7 @@ public class UndoRedoManager {
             session.lastActivityMs = now;
             LOGGER.debug("Player {} merged stroke undo action in {}, stack size: {}",
                 player.getName().getString(), action.getWorldKey().getValue(), stacks.undoStack.size());
+            syncUndoStatus(player, stacks);
             return;
         }
 
@@ -159,6 +162,7 @@ public class UndoRedoManager {
         LOGGER.debug("Player {} added undo action in {}, type: {}, blocks: {}, stack size: {}",
             player.getName().getString(), action.getWorldKey().getValue(), action.getType(),
             action.getPositions().size(), stacks.undoStack.size());
+        syncUndoStatus(player, stacks);
     }
 
     public void undoLastAction(PlayerEntity player, World world) {
@@ -183,7 +187,7 @@ public class UndoRedoManager {
         UndoAction action = stacks.undoStack.pop();
         try {
             executeUndoRedoAction(action, player, world, true, success ->
-                finishUndoRedo(playerId, stacks, action, true, success));
+                finishUndoRedo(player, playerId, stacks, action, true, success));
         } catch (RuntimeException e) {
             stacks.undoStack.push(action);
             releaseExecution(playerId);
@@ -212,7 +216,7 @@ public class UndoRedoManager {
         UndoAction action = stacks.redoStack.pop();
         try {
             executeUndoRedoAction(action, player, world, false, success ->
-                finishUndoRedo(playerId, stacks, action, false, success));
+                finishUndoRedo(player, playerId, stacks, action, false, success));
         } catch (RuntimeException e) {
             stacks.redoStack.push(action);
             releaseExecution(playerId);
@@ -221,7 +225,7 @@ public class UndoRedoManager {
         }
     }
 
-    private void finishUndoRedo(UUID playerId, PlayerUndoRedoStacks stacks, UndoAction action,
+    private void finishUndoRedo(PlayerEntity player, UUID playerId, PlayerUndoRedoStacks stacks, UndoAction action,
                                 boolean wasUndo, boolean success) {
         try {
             if (success) {
@@ -239,8 +243,26 @@ public class UndoRedoManager {
                     LOGGER.warn("Redo failed; restored action to redo stack");
                 }
             }
+            syncUndoStatus(player, stacks);
         } finally {
             releaseExecution(playerId);
+        }
+    }
+
+    private void syncUndoStatus(PlayerEntity player, PlayerUndoRedoStacks stacks) {
+        if (!(player instanceof ServerPlayerEntity serverPlayer) || serverPlayer.networkHandler == null) {
+            return;
+        }
+        try {
+            if (ServerPlayNetworking.canSend(serverPlayer, UndoStatusPayload.ID)) {
+                ServerPlayNetworking.send(serverPlayer, new UndoStatusPayload(
+                    stacks.undoStack.size(),
+                    stacks.redoStack.size(),
+                    MAX_UNDO_REDO_STEPS
+                ));
+            }
+        } catch (RuntimeException e) {
+            LOGGER.debug("Skipped undo status sync: {}", e.getMessage());
         }
     }
 

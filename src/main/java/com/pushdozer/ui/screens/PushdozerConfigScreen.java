@@ -112,6 +112,13 @@ public class PushdozerConfigScreen extends Screen implements SidebarHost {
             sections.add(heightSection);
             sections.add(displayModeSection);
             sections.add(generalSection);
+
+            for (SidebarSection section : sections) {
+                section.setOnCollapseToggle(() -> {
+                    closeFlyout();
+                    relayoutSections();
+                });
+            }
         }
 
         int footerButtonX = SidebarStyle.SIDEBAR_PADDING;
@@ -259,7 +266,7 @@ public class PushdozerConfigScreen extends Screen implements SidebarHost {
         // 6. Custom section tooltips (rendered outside scissor)
         if (mouseInViewport) {
             for (SidebarSection section : sections) {
-                if (section.getY() + section.getHeight() >= viewportTop && section.getY() <= viewportBottom) {
+                if (!section.isCollapsed() && section.getY() + section.getHeight() >= viewportTop && section.getY() <= viewportBottom) {
                     section.renderTooltips(context, renderer, mouseX, mouseY);
                 }
             }

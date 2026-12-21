@@ -58,7 +58,8 @@ public class PushdozerConfig {
         BATCH_PLANT("pushdozer.mode.batch_plant"),
         SHORELINE_PROCESS("pushdozer.mode.shoreline_process"),
         FLUID_FILL("pushdozer.mode.fluid_fill"),
-        RAMP_PATH("pushdozer.mode.ramp_path");
+        RAMP_PATH("pushdozer.mode.ramp_path"),
+        FLATTEN("pushdozer.mode.flatten");
 
         private final String translationKey;
 
@@ -107,6 +108,23 @@ public class PushdozerConfig {
         private final String translationKey;
 
         BrushAnchor(String translationKey) {
+            this.translationKey = translationKey;
+        }
+
+        public Text getDisplayText() {
+            return Text.translatable(translationKey);
+        }
+    }
+
+    public enum BrushFalloff {
+        HARD("pushdozer.brush.falloff.hard"),
+        LINEAR("pushdozer.brush.falloff.linear"),
+        COSINE("pushdozer.brush.falloff.cosine"),
+        GAUSSIAN("pushdozer.brush.falloff.gaussian");
+
+        private final String translationKey;
+
+        BrushFalloff(String translationKey) {
             this.translationKey = translationKey;
         }
 
@@ -464,6 +482,14 @@ public class PushdozerConfig {
 
     public void setBrushAnchor(BrushAnchor brushAnchor) {
         brush.setBrushAnchor(brushAnchor);
+    }
+
+    public BrushFalloff getBrushFalloff() {
+        return brush.getBrushFalloff();
+    }
+
+    public void setBrushFalloff(BrushFalloff brushFalloff) {
+        brush.setBrushFalloff(brushFalloff);
     }
 
     public int getRadius() {
