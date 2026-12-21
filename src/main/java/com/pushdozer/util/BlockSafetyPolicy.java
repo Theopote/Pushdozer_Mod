@@ -29,8 +29,10 @@ public final class BlockSafetyPolicy {
     }
 
     /**
-     * Blocks that must not be deleted by column lower / ramp carve / excavation
+     * Blocks that must not be deleted by column lower / ramp carve / similar silent clears
      * (unrecoverable without NBT, or permanently indestructible).
+     * Excavation with an explicit breakable whitelist may still remove unbreakable blocks;
+     * it must keep rejecting {@link #hasBlockEntity(BlockState)} targets.
      */
     public static boolean isProtectedFromBreak(BlockState state) {
         return state == null || state.isAir() || isUnbreakable(state) || hasBlockEntity(state);

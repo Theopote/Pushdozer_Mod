@@ -157,14 +157,17 @@ public class ExcavationHandler implements TerrainToolHandler {
     }
 
     /**
-     * 检查方块是否可以挖掘
+     * 检查方块是否可以挖掘.
+     * Explicit breakable whitelist may include unbreakable blocks (bedrock, etc.);
+     * that is intentional for excavation. Block entities stay blocked (no NBT undo).
      */
     private boolean isValidBreakTarget(BlockState state, World world, BlockPos pos, PushdozerConfig config) {
         if (world.isAir(pos)) {
             return false;
         }
 
-        if (BlockSafetyPolicy.isProtectedFromBreak(state)) {
+        // PD-05: containers / TE blocks still need NBT-aware undo; unbreakable is OK if whitelisted.
+        if (BlockSafetyPolicy.hasBlockEntity(state)) {
             return false;
         }
 
