@@ -103,4 +103,12 @@ public final class TerrainOperationFeedback {
             serverPlayer.sendMessage(Text.translatable("pushdozer.message.fill_material_replaced"), true);
         }
     }
+
+    /** Excavation skipped unbreakable targets because the server gate is off (PD-02). */
+    public static void notifyExcavateUnbreakableDenied(PlayerEntity player) {
+        if (player instanceof ServerPlayerEntity serverPlayer) {
+            serverPlayer.sendMessage(
+                Text.translatable("pushdozer.message.operation_denied.excavate_unbreakable"), true);
+        }
+    }
 }

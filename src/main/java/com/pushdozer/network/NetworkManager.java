@@ -139,12 +139,14 @@ public class NetworkManager {
 
     /** PD-09 / R2-05: drop undo and next-tick work on unload / stop so leftover state cannot cross sessions. */
     private static void registerLifecycleEvents() {
-        ServerWorldEvents.UNLOAD.register((server, world) ->
-            UndoRedoService.getInstance().clearWorld(world.getRegistryKey()));
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
-            UndoRedoService.getInstance().clearAll();
+        ServerWorldEvents.UNLOAD.register((server, world) -> {
+            UndoRedoService.getInstance().clearWorld(world.getRegistryKey());
+            // Pending next-tick work may still reference this world; drop it (verify R2-05).
             com.pushdozer.operations.MainThreadScheduler.clear();
         });
+        // MainThreadScheduler.clear() also runs on SERVER_STOPPING via its own register().
+        ServerLifecycleEvents.SERVER_STOPPING.register(server ->
+            UndoRedoService.getInstance().clearAll());
     }
     
     /**

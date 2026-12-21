@@ -68,6 +68,7 @@
   "pushdozer.message.operation_denied.volume_too_large": "Estimated %1$s blocks exceeds the server limit of %2$s per operation. Reduce brush size.",
   "pushdozer.message.operation_denied.region_busy": "Target area is busy. Wait for the current edit to finish.",
   "pushdozer.message.operation_denied.undo_conflict": "Undo/redo could not apply: area busy or blocks changed.",
+  "pushdozer.message.operation_denied.excavate_unbreakable": "Server forbids excavating unbreakable blocks (bedrock, barriers, etc.). An admin can enable allowExcavateUnbreakable.",
   "pushdozer.message.operation_denied.empty_breakable_list": "Excavation block list is empty: select breakable blocks in config first.",
   "pushdozer.message.operation_denied.adventure_mode": "Cannot modify blocks in adventure mode.",
   "pushdozer.message.operation_denied.spawn_protection": "Cannot modify blocks inside spawn protection or outside the world border.",

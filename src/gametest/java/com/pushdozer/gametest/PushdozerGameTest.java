@@ -285,30 +285,77 @@ public class PushdozerGameTest implements CustomTestMethodInvoker {
             ServerWorld world = context.getWorld();
             ServerPlayerEntity player = PushdozerGameTestSupport.createMockServerPlayer(context);
             // Server must opt in before personal breakable lists can dig unbreakable blocks (R2-01).
+            com.pushdozer.config.PushdozerServerConfig previous =
+                com.pushdozer.config.PushdozerServerConfig.getInstance();
             com.pushdozer.config.PushdozerServerConfig serverCfg = new com.pushdozer.config.PushdozerServerConfig();
             serverCfg.setAllowExcavateUnbreakable(true);
             com.pushdozer.config.PushdozerServerConfig.setInstanceForTest(serverCfg);
-            PushdozerConfig config = PushdozerGameTestSupport.createExcavationConfig(
-                Blocks.BEDROCK,
-                Blocks.END_PORTAL_FRAME
-            );
-            BlockPos bedrockPos = new BlockPos(1, 1, 1);
-            BlockPos framePos = new BlockPos(2, 1, 1);
-            context.setBlockState(bedrockPos, Blocks.BEDROCK);
-            context.setBlockState(framePos, Blocks.END_PORTAL_FRAME);
+            try {
+                PushdozerConfig config = PushdozerGameTestSupport.createExcavationConfig(
+                    Blocks.BEDROCK,
+                    Blocks.END_PORTAL_FRAME
+                );
+                BlockPos bedrockPos = new BlockPos(1, 1, 1);
+                BlockPos framePos = new BlockPos(2, 1, 1);
+                context.setBlockState(bedrockPos, Blocks.BEDROCK);
+                context.setBlockState(framePos, Blocks.END_PORTAL_FRAME);
 
-            new ExcavationHandler().excavateBlocksAt(player, world, config, List.of(
-                context.getAbsolutePos(bedrockPos),
-                context.getAbsolutePos(framePos)
-            ));
+                new ExcavationHandler().excavateBlocksAt(player, world, config, List.of(
+                    context.getAbsolutePos(bedrockPos),
+                    context.getAbsolutePos(framePos)
+                ));
 
-            context.runAtTick(context.getTick() + 1, () -> {
-                PushdozerGameTestSupport.assertTrue(context, context.getBlockState(bedrockPos).isOf(Blocks.AIR),
-                    "Expected excavation to remove bedrock when server allows unbreakable dig");
-                PushdozerGameTestSupport.assertTrue(context, context.getBlockState(framePos).isOf(Blocks.AIR),
-                    "Expected excavation to remove end portal frame when server allows unbreakable dig");
-                context.complete();
-            });
+                context.runAtTick(context.getTick() + 1, () -> {
+                    try {
+                        PushdozerGameTestSupport.assertTrue(context, context.getBlockState(bedrockPos).isOf(Blocks.AIR),
+                            "Expected excavation to remove bedrock when server allows unbreakable dig");
+                        PushdozerGameTestSupport.assertTrue(context, context.getBlockState(framePos).isOf(Blocks.AIR),
+                            "Expected excavation to remove end portal frame when server allows unbreakable dig");
+                        context.complete();
+                    } finally {
+                        com.pushdozer.config.PushdozerServerConfig.setInstanceForTest(previous);
+                    }
+                });
+            } catch (RuntimeException e) {
+                com.pushdozer.config.PushdozerServerConfig.setInstanceForTest(previous);
+                throw e;
+            }
+        });
+    }
+
+    @GameTest(maxTicks = 120, setupTicks = 20)
+    public void excavationRejectsUnbreakableWhenServerDisallows(TestContext context) {
+        runWhenSchedulerIdle(context, 0, () -> {
+            ServerWorld world = context.getWorld();
+            ServerPlayerEntity player = PushdozerGameTestSupport.createMockServerPlayer(context);
+            // Default-off gate: personal breakable list alone must not dig bedrock (PD-02 negative case).
+            com.pushdozer.config.PushdozerServerConfig previous =
+                com.pushdozer.config.PushdozerServerConfig.getInstance();
+            com.pushdozer.config.PushdozerServerConfig serverCfg = new com.pushdozer.config.PushdozerServerConfig();
+            serverCfg.setAllowExcavateUnbreakable(false);
+            com.pushdozer.config.PushdozerServerConfig.setInstanceForTest(serverCfg);
+            try {
+                PushdozerConfig config = PushdozerGameTestSupport.createExcavationConfig(Blocks.BEDROCK);
+                BlockPos bedrockPos = new BlockPos(1, 1, 1);
+                context.setBlockState(bedrockPos, Blocks.BEDROCK);
+
+                new ExcavationHandler().excavateBlocksAt(player, world, config, List.of(
+                    context.getAbsolutePos(bedrockPos)
+                ));
+
+                context.runAtTick(context.getTick() + 1, () -> {
+                    try {
+                        PushdozerGameTestSupport.assertTrue(context, context.getBlockState(bedrockPos).isOf(Blocks.BEDROCK),
+                            "Default allowExcavateUnbreakable=false must leave bedrock intact");
+                        context.complete();
+                    } finally {
+                        com.pushdozer.config.PushdozerServerConfig.setInstanceForTest(previous);
+                    }
+                });
+            } catch (RuntimeException e) {
+                com.pushdozer.config.PushdozerServerConfig.setInstanceForTest(previous);
+                throw e;
+            }
         });
     }
 

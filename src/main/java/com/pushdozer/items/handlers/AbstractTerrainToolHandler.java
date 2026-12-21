@@ -33,6 +33,8 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
     protected PushdozerConfig config;
     /** Player for the current synchronous planning phase (elevation / permission context). */
     protected PlayerEntity operationPlayer;
+    /** True when raise fill was forced to stone this operation (R2-08 / R2-11). */
+    private boolean raiseFillWasSanitized;
 
     // REFINED: 简化忽略方块列表，使用BlockTags替代大部分硬编码
     protected static final Set<Block> IGNORED_BLOCKS = Set.of(
@@ -50,6 +52,7 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
     public void handleOperation(PlayerEntity player, World world, UndoAction.ActionType actionType, PushdozerConfig config) {
         this.config = config;
         this.operationPlayer = player;
+        this.raiseFillWasSanitized = false;
         if (world.isClient()) return;
 
         if (!OperationPermissions.checkForTerrainOperation(player, world, config)) {
@@ -75,6 +78,7 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
         filterUnmodifiablePositions(player, world, affectedPositions, originalStates, newStates);
         // Vegetation clear + height edit can queue the same cell; collapse before apply (PD-47).
         AppliedChangeResult.collapseInto(affectedPositions, originalStates, newStates);
+        notifyRaiseFillSanitizedIfNeeded(player);
 
         if (affectedPositions.isEmpty() || !(world instanceof ServerWorld serverWorld)) {
             return;
@@ -390,12 +394,21 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
 
     /**
      * Raising must not clone bedrock / chests / technical blocks from the column top (R2-08).
+     * When replaced, notify once per operation via {@link #notifyRaiseFillSanitizedIfNeeded}.
      */
-    private static BlockState sanitizeRaiseFillState(BlockState groundState) {
+    private BlockState sanitizeRaiseFillState(BlockState groundState) {
         if (groundState == null || !BlockSafetyPolicy.isAllowedFillBlock(groundState.getBlock())) {
+            raiseFillWasSanitized = true;
             return Blocks.STONE.getDefaultState();
         }
         return groundState;
+    }
+
+    private void notifyRaiseFillSanitizedIfNeeded(PlayerEntity player) {
+        if (raiseFillWasSanitized) {
+            TerrainOperationFeedback.notifyFillMaterialReplaced(player);
+            raiseFillWasSanitized = false;
+        }
     }
 
     /**

@@ -69,6 +69,8 @@ public class ExcavationHandler implements TerrainToolHandler {
 
         if (!blocksToBreak.isEmpty()) {
             performExcavation(world, blocksToBreak, player);
+        } else if (shapeHadServerBlockedUnbreakable(world, shape, config)) {
+            TerrainOperationFeedback.notifyExcavateUnbreakableDenied(player);
         }
 
         return blocksToBreak;
@@ -90,6 +92,8 @@ public class ExcavationHandler implements TerrainToolHandler {
 
         if (!filtered.isEmpty()) {
             performExcavation(world, filtered, player);
+        } else if (positionsHadServerBlockedUnbreakable(world, worldPositions, config)) {
+            TerrainOperationFeedback.notifyExcavateUnbreakableDenied(player);
         }
     }
 
@@ -155,6 +159,40 @@ public class ExcavationHandler implements TerrainToolHandler {
                 applied.appliedStates()
             );
         }
+    }
+
+    private static boolean shapeHadServerBlockedUnbreakable(World world, GeometryShape shape, PushdozerConfig config) {
+        if (PushdozerServerConfig.getInstance().isAllowExcavateUnbreakable()) {
+            return false;
+        }
+        for (BlockPos pos : shape.getBlockPositions()) {
+            BlockState state = world.getBlockState(pos);
+            if (isWhitelistedUnbreakable(state, config)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean positionsHadServerBlockedUnbreakable(World world, List<BlockPos> positions,
+                                                                PushdozerConfig config) {
+        if (PushdozerServerConfig.getInstance().isAllowExcavateUnbreakable()) {
+            return false;
+        }
+        for (BlockPos pos : positions) {
+            BlockState state = world.getBlockState(pos);
+            if (isWhitelistedUnbreakable(state, config)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isWhitelistedUnbreakable(BlockState state, PushdozerConfig config) {
+        return state != null
+            && BlockSafetyPolicy.isUnbreakable(state)
+            && !BlockSafetyPolicy.hasBlockEntity(state)
+            && config.isBlockBreakable(state.getBlock());
     }
 
     /**

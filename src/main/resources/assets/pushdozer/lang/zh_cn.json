@@ -68,6 +68,7 @@
   "pushdozer.message.operation_denied.volume_too_large": "预估 %1$s 个方块超过服务器单次上限 %2$s，请减小笔刷",
   "pushdozer.message.operation_denied.region_busy": "目标区域正在处理中，请等待当前编辑完成。",
   "pushdozer.message.operation_denied.undo_conflict": "无法撤销/重做：区域繁忙或方块已被改变。",
+  "pushdozer.message.operation_denied.excavate_unbreakable": "服务端禁止挖掘不可破坏方块（基岩、屏障等）。管理员可开启 allowExcavateUnbreakable。",
   "pushdozer.message.operation_denied.empty_breakable_list": "挖掘白名单为空：请先在配置中选择可挖掘的方块。",
   "pushdozer.message.operation_denied.adventure_mode": "冒险模式无法修改方块。",
   "pushdozer.message.operation_denied.spawn_protection": "无法在出生点保护或世界边界外修改方块。",
