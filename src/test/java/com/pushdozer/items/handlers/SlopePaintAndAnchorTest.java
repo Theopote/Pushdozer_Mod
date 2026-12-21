@@ -51,6 +51,31 @@ class SlopePaintAndAnchorTest extends PushdozerTestBase {
         config.setGeometryType(PushdozerConfig.GeometryType.BOX);
         config.setBoxHeight(10);
         config.setBrushAnchor(PushdozerConfig.BrushAnchor.BOTTOM);
-        assertEquals(5, ShapeUtil.computeAnchorOffsetY(config));
+        // Even height uses (H-1)/2 so the bottom face rests on the aimed block (PD-38).
+        assertEquals(4, ShapeUtil.computeAnchorOffsetY(config));
+
+        config.setBrushAnchor(PushdozerConfig.BrushAnchor.TOP);
+        assertEquals(-5, ShapeUtil.computeAnchorOffsetY(config));
+
+        config.setBoxHeight(9);
+        config.setBrushAnchor(PushdozerConfig.BrushAnchor.BOTTOM);
+        assertEquals(4, ShapeUtil.computeAnchorOffsetY(config));
+        config.setBrushAnchor(PushdozerConfig.BrushAnchor.TOP);
+        assertEquals(-4, ShapeUtil.computeAnchorOffsetY(config));
+    }
+
+    @Test
+    void computeAnchorOffsetY_bottomPlacesBoxMinYOnAim() {
+        PushdozerConfig config = new PushdozerConfig();
+        config.setGeometryType(PushdozerConfig.GeometryType.BOX);
+        config.setLength(4);
+        config.setWidth(4);
+        config.setBoxHeight(10);
+        config.setBrushAnchor(PushdozerConfig.BrushAnchor.BOTTOM);
+
+        int offset = ShapeUtil.computeAnchorOffsetY(config);
+        var shape = com.pushdozer.shapes.GeometryShapeFactory.createShape(
+            config.getGeometryType(), config, new net.minecraft.util.math.BlockPos(0, 64 + offset, 0));
+        assertEquals(64, shape.getMinY(new net.minecraft.util.math.BlockPos(0, 64 + offset, 0)));
     }
 }

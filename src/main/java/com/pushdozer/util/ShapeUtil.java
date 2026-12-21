@@ -51,10 +51,9 @@ public class ShapeUtil {
     }
 
     /**
-     * Computes vertical center offset (in blocks) for the active brush shape and anchor alignment:
-     * - CENTER: 0
-     * - BOTTOM: +halfHeight (brush bottom rests at aimed Y)
-     * - TOP: -halfHeight (brush top rests at aimed Y)
+     * Computes vertical center offset so BOTTOM/TOP anchors rest on the aimed block (PD-38).
+     * Derived from the real shape Y extents at the origin — not {@code height/2}, which is off by
+     * one for even prism heights and wrong for tetrahedron half-height.
      */
     public static int computeAnchorOffsetY(PushdozerConfig config) {
         if (config == null) {
@@ -70,18 +69,14 @@ public class ShapeUtil {
             type = PushdozerConfig.GeometryType.SPHERE;
         }
 
-        int halfHeight = switch (type) {
-            case SPHERE -> config.getSphereRadius();
-            case BOX -> config.getBoxHeight() / 2;
-            case OCTAHEDRON -> config.getOctahedronRadius();
-            case CYLINDER -> config.getCylinderHeight() / 2;
-            case CONE -> config.getConeHeight() / 2;
-            case ELLIPSOID -> config.getEllipsoidHeight();
-            case TETRAHEDRON -> (int) Math.round(config.getTetrahedronEdgeLength() * Math.sqrt(6.0) / 8.0);
-            case TRIANGULAR_PRISM -> config.getTriangularPrismHeight() / 2;
-        };
-
-        return anchor == PushdozerConfig.BrushAnchor.BOTTOM ? halfHeight : -halfHeight;
+        GeometryShape probe = GeometryShapeFactory.createShape(type, config, BlockPos.ORIGIN);
+        if (probe == null) {
+            return 0;
+        }
+        int minY = probe.getMinY(BlockPos.ORIGIN);
+        int maxY = probe.getMaxY(BlockPos.ORIGIN);
+        // After centering at aim+offset: minY' = aim+offset+minY. Want minY'=aim => offset=-minY.
+        return anchor == PushdozerConfig.BrushAnchor.BOTTOM ? -minY : -maxY;
     }
 
     /**

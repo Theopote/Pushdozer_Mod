@@ -32,16 +32,16 @@ import java.util.Set;
  */
 public class BoneMealHandler implements TerrainToolHandler {
     private static final int POSITIONS_PER_TICK = 48;
-    /** 变更检测：水平半径（覆盖骨粉触发的树木/大植被） */
-    private static final int CHANGE_SCAN_HORIZONTAL = 8;
-    /** 变更检测：向上高度 */
-    private static final int CHANGE_SCAN_UP = 32;
-    /** 变更检测：向下深度 */
-    private static final int CHANGE_SCAN_DOWN = 4;
 
-    private static final Set<Block> SURFACE_VEGETATION_BLOCKS = Set.of(
-        Blocks.GRASS_BLOCK, Blocks.DIRT, Blocks.FARMLAND, Blocks.SAND
-    );
+    /** Compact snapshot for grass / crops / moss (PD-21). */
+    private static final int SMALL_SCAN_HORIZONTAL = 2;
+    private static final int SMALL_SCAN_UP = 2;
+    private static final int SMALL_SCAN_DOWN = 1;
+
+    /** Expanded snapshot only for tree/fungus growth that can sprawl (PD-21). */
+    private static final int TREE_SCAN_HORIZONTAL = 6;
+    private static final int TREE_SCAN_UP = 24;
+    private static final int TREE_SCAN_DOWN = 2;
 
     public BoneMealHandler() {
     }
@@ -65,18 +65,13 @@ public class BoneMealHandler implements TerrainToolHandler {
             return;
         }
 
-        List<BlockPos> targetPositions = new ArrayList<>();
-        for (BlockPos pos : shape.getBlockPositions()) {
-            if (isBoneMealTarget(serverWorld, pos)) {
-                targetPositions.add(pos);
-            }
-        }
-
+        // One fertilizable surface cell per XZ column inside the brush (PD-21).
+        List<BlockPos> targetPositions = collectBoneMealTargets(serverWorld, shape);
         if (targetPositions.isEmpty()) {
             return;
         }
 
-        Set<BlockPos> lockPositions = collectLockPositions(targetPositions);
+        Set<BlockPos> lockPositions = collectLockPositions(serverWorld, targetPositions);
         var operation = VegetationOperation.tryBegin(serverWorld, lockPositions);
         if (operation.isEmpty()) {
             TerrainOperationFeedback.notifyRegionBusy(player);
@@ -144,7 +139,8 @@ public class BoneMealHandler implements TerrainToolHandler {
     }
 
     private int applyBoneMealAt(World world, BlockPos pos, Map<BlockPos, BlockOperation.BlockChange> changes) {
-        Set<BlockPos> positionsToCheck = getPositionsToCheck(pos);
+        BlockState targetState = world.getBlockState(pos);
+        Set<BlockPos> positionsToCheck = getPositionsToCheck(pos, targetState);
         Map<BlockPos, BlockState> statesBefore = new HashMap<>();
 
         for (BlockPos checkPos : positionsToCheck) {
@@ -190,56 +186,90 @@ public class BoneMealHandler implements TerrainToolHandler {
         }
     }
 
+    /**
+     * Collect fertilizable targets: one per XZ column, preferring the highest fertilizable block in-band (PD-21).
+     */
+    static List<BlockPos> collectBoneMealTargets(World world, GeometryShape shape) {
+        BlockPos center = shape.getCenter();
+        int minY = shape.getMinY(center);
+        int maxY = shape.getMaxY(center);
+        Map<Long, BlockPos> bestByColumn = new LinkedHashMap<>();
+
+        for (BlockPos pos : shape.getBlockPositions()) {
+            if (!isBoneMealTarget(world, pos)) {
+                continue;
+            }
+            long key = BlockPos.asLong(pos.getX(), 0, pos.getZ());
+            BlockPos existing = bestByColumn.get(key);
+            if (existing == null || pos.getY() > existing.getY()) {
+                // Prefer exposed surface cells inside the brush band.
+                if (pos.getY() >= minY && pos.getY() <= maxY) {
+                    bestByColumn.put(key, pos.toImmutable());
+                }
+            }
+        }
+        return new ArrayList<>(bestByColumn.values());
+    }
+
     public static Set<BlockPos> collectLockPositions(List<BlockPos> targetPositions) {
+        return collectLockPositions(null, targetPositions);
+    }
+
+    public static Set<BlockPos> collectLockPositions(World world, List<BlockPos> targetPositions) {
         Set<BlockPos> lockPositions = new HashSet<>();
         for (BlockPos pos : targetPositions) {
-            lockPositions.addAll(getPositionsToCheck(pos));
+            BlockState state = world != null ? world.getBlockState(pos) : null;
+            lockPositions.addAll(getPositionsToCheck(pos, state));
         }
         return lockPositions;
     }
 
     /**
-     * 获取需要检查/锁定的位置：地面、上方植被、以及可能由骨粉触发的树木范围
+     * Snapshot / lock volume graded by target type (PD-21).
      */
     static Set<BlockPos> getPositionsToCheck(BlockPos groundPos) {
-        Set<BlockPos> positions = new HashSet<>();
+        return getPositionsToCheck(groundPos, null);
+    }
 
-        BlockPos min = groundPos.add(-CHANGE_SCAN_HORIZONTAL, -CHANGE_SCAN_DOWN, -CHANGE_SCAN_HORIZONTAL);
-        BlockPos max = groundPos.add(CHANGE_SCAN_HORIZONTAL, CHANGE_SCAN_UP, CHANGE_SCAN_HORIZONTAL);
+    static Set<BlockPos> getPositionsToCheck(BlockPos groundPos, BlockState targetState) {
+        ScanExtent extent = resolveScanExtent(targetState);
+        Set<BlockPos> positions = new HashSet<>();
+        BlockPos min = groundPos.add(-extent.horizontal, -extent.down, -extent.horizontal);
+        BlockPos max = groundPos.add(extent.horizontal, extent.up, extent.horizontal);
         for (BlockPos pos : BlockPos.iterate(min, max)) {
             positions.add(pos.toImmutable());
         }
-
         return positions;
     }
 
-    /**
-     * 判定笔刷内位置是否应尝试骨粉：
-     * - 地表植被生成模式：草地/泥土等可长草的地表
-     * - 原版骨粉模式：实现 {@link Fertilizable} 且当前可施肥的方块（树苗、作物等）
-     */
-    private boolean isBoneMealTarget(World world, BlockPos pos) {
-        BlockState state = world.getBlockState(pos);
-        if (isSurfaceVegetationBlock(state)) {
-            return true;
+    private static ScanExtent resolveScanExtent(BlockState targetState) {
+        if (targetState != null && needsTreeSizedSnapshot(targetState.getBlock())) {
+            return new ScanExtent(TREE_SCAN_HORIZONTAL, TREE_SCAN_UP, TREE_SCAN_DOWN);
         }
-        Block block = state.getBlock();
-        return block instanceof Fertilizable fertilizable && fertilizable.isFertilizable(world, pos, state);
+        return new ScanExtent(SMALL_SCAN_HORIZONTAL, SMALL_SCAN_UP, SMALL_SCAN_DOWN);
     }
 
-    private boolean isSurfaceVegetationBlock(BlockState state) {
+    private static boolean needsTreeSizedSnapshot(Block block) {
+        return block instanceof SaplingBlock
+            || block instanceof FungusBlock
+            || block instanceof PropaguleBlock
+            || block == Blocks.CRIMSON_FUNGUS
+            || block == Blocks.WARPED_FUNGUS
+            || block == Blocks.MANGROVE_PROPAGULE;
+    }
+
+    /**
+     * Only fertilizable blocks that the game itself accepts right now — no bare dirt/sand (PD-21).
+     */
+    static boolean isBoneMealTarget(World world, BlockPos pos) {
+        BlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
-
-        if (SURFACE_VEGETATION_BLOCKS.contains(block)) {
-            return true;
+        if (!(block instanceof Fertilizable fertilizable)) {
+            return false;
         }
+        return fertilizable.isFertilizable(world, pos, state);
+    }
 
-        return block == Blocks.MYCELIUM ||
-               block == Blocks.PODZOL ||
-               block == Blocks.COARSE_DIRT ||
-               block == Blocks.ROOTED_DIRT ||
-               block == Blocks.MOSS_BLOCK ||
-               block == Blocks.MUD ||
-               block == Blocks.MUDDY_MANGROVE_ROOTS;
+    private record ScanExtent(int horizontal, int up, int down) {
     }
 }

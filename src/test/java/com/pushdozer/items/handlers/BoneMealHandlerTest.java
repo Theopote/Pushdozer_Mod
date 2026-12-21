@@ -46,12 +46,25 @@ class BoneMealHandlerTest extends PushdozerTestBase {
     }
 
     @Test
-    void collectLockPositions_includesExpandedTreeCanopyArea() {
+    void collectLockPositions_usesCompactScanWithoutWorldState() {
         List<BlockPos> targets = List.of(new BlockPos(0, 64, 0));
         Set<BlockPos> locks = BoneMealHandler.collectLockPositions(targets);
 
-        assertTrue(locks.contains(new BlockPos(8, 64 + 32, 8)));
-        assertTrue(locks.contains(new BlockPos(-8, 64 - 4, -8)));
-        assertTrue(locks.size() > 100);
+        // Default (unknown target) uses the small grass/crop window, not the old 17×37×17 box.
+        assertTrue(locks.contains(new BlockPos(2, 64 + 2, 2)));
+        assertTrue(locks.contains(new BlockPos(-2, 64 - 1, -2)));
+        assertTrue(locks.size() < 200);
+        assertTrue(!locks.contains(new BlockPos(8, 64 + 32, 8)));
+    }
+
+    @Test
+    void getPositionsToCheck_expandsForSaplings() {
+        BlockPos saplingPos = new BlockPos(0, 64, 0);
+        BlockState sapling = Blocks.OAK_SAPLING.getDefaultState();
+        Set<BlockPos> locks = BoneMealHandler.getPositionsToCheck(saplingPos, sapling);
+
+        assertTrue(locks.contains(new BlockPos(6, 64 + 24, 6)));
+        assertTrue(locks.contains(new BlockPos(-6, 64 - 2, -6)));
+        assertTrue(locks.size() > 1000);
     }
 }
