@@ -483,5 +483,8 @@
   "pushdozer.hud.undo_depth": "撤销:%d/%d",
   "pushdozer.height.semantic.flatten_aim": "当前模式：整平到瞄准 Y",
   "pushdozer.height.semantic.flatten_follow": "当前模式：整平到脚下−1",
-  "pushdozer.height.semantic.flatten_fixed": "当前模式：整平到 Y = %d"
+  "pushdozer.height.semantic.flatten_fixed": "当前模式：整平到 Y = %d",
+  "pushdozer.screen.selection.single_selected": "已选择：%s / 共 %d 个方块",
+  "pushdozer.screen.selection.single_empty": "请选择一个方块 / 共 %d 个方块",
+  "pushdozer.screen.selection.multi_status": "已选择：%d / 共 %d 个方块"
 }

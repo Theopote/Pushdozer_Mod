@@ -83,10 +83,13 @@ public class NaturalBlockSelectionScreen extends AbstractPagedCategorySelectionS
     protected String formatStatusLine(int selectedCount, int totalCount) {
         Block selected = singleSelect.getSelected();
         if (selected != null) {
-            String selectedBlockName = Text.translatable(selected.getTranslationKey()).getString();
-            return String.format("Selected: %s / Total: %d blocks", selectedBlockName, totalCount);
+            return Text.translatable(
+                "pushdozer.screen.selection.single_selected",
+                selected.getName(),
+                totalCount
+            ).getString();
         }
-        return String.format("Please select one block / Total: %d blocks", totalCount);
+        return Text.translatable("pushdozer.screen.selection.single_empty", totalCount).getString();
     }
 
     @Override

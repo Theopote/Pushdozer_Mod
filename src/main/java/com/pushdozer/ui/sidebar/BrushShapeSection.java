@@ -55,8 +55,16 @@ public class BrushShapeSection extends SidebarSection {
 
         currentY = addGeometrySliders(type, contentX, currentY, contentWidth);
         currentY = addAnchorRow(contentX, currentY, contentWidth);
-        currentY = addFalloffRow(contentX, currentY, contentWidth);
+        if (supportsBrushFalloff(config.getWorkMode())) {
+            currentY = addFalloffRow(contentX, currentY, contentWidth);
+        }
         return currentY - SidebarStyle.ROW_GAP;
+    }
+
+    static boolean supportsBrushFalloff(PushdozerConfig.WorkMode mode) {
+        return mode == PushdozerConfig.WorkMode.SMOOTH
+            || mode == PushdozerConfig.WorkMode.SURFACE_ROUGHEN
+            || mode == PushdozerConfig.WorkMode.FLATTEN;
     }
 
     private int addFalloffRow(int x, int y, int width) {

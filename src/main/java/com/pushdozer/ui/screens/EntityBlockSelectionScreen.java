@@ -81,7 +81,7 @@ public class EntityBlockSelectionScreen extends AbstractPagedCategorySelectionSc
 
     @Override
     protected String formatStatusLine(int selectedCount, int totalCount) {
-        return String.format("已选择: %d / 总计: %d 个方块", selectedCount, totalCount);
+        return Text.translatable("pushdozer.screen.selection.multi_status", selectedCount, totalCount).getString();
     }
 
     @Override

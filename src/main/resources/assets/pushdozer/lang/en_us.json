@@ -482,5 +482,8 @@
   "pushdozer.hud.undo_depth": "Undo:%d/%d",
   "pushdozer.height.semantic.flatten_aim": "Active mode: flatten to aimed Y",
   "pushdozer.height.semantic.flatten_follow": "Active mode: flatten to feet−1",
-  "pushdozer.height.semantic.flatten_fixed": "Active mode: flatten to Y = %d"
+  "pushdozer.height.semantic.flatten_fixed": "Active mode: flatten to Y = %d",
+  "pushdozer.screen.selection.single_selected": "Selected: %s / Total: %d blocks",
+  "pushdozer.screen.selection.single_empty": "Please select one block / Total: %d blocks",
+  "pushdozer.screen.selection.multi_status": "Selected: %d / Total: %d blocks"
 }
