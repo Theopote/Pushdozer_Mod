@@ -14,6 +14,7 @@ import com.pushdozer.util.WorldBounds;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.fluid.Fluids;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.state.property.Properties;
 import net.minecraft.text.Text;
@@ -44,6 +45,7 @@ public class FluidFillHandler implements TerrainToolHandler {
         }
 
         BlockPos basePos = ShapeUtil.getTargetBlockPos(player, config);
+        BlockPos rawAimPos = ShapeUtil.getRawTargetBlockPos(player, config);
         GeometryShape shape = ShapeUtil.createShape(player, config, basePos);
         if (shape == null) {
             LOGGER.error("Failed to create brush shape for fluid operation");
@@ -52,7 +54,7 @@ public class FluidFillHandler implements TerrainToolHandler {
 
         PushdozerConfig.FluidOperation operation = config.getFluid().getOperation();
         PushdozerConfig.FluidType fluidType = config.getFluid().getFluidType();
-        int surfaceY = resolveSurfaceY(player, config, basePos);
+        int surfaceY = resolveSurfaceY(player, config, rawAimPos != null ? rawAimPos : basePos);
 
         List<BlockPos> positions = new ArrayList<>();
         List<BlockState> newStates = new ArrayList<>();
@@ -127,6 +129,11 @@ public class FluidFillHandler implements TerrainToolHandler {
             }
             if (current.contains(Properties.WATERLOGGED) && current.get(Properties.WATERLOGGED)) {
                 return current.with(Properties.WATERLOGGED, false);
+            }
+            // Also clear inherently submerged aquatic blocks without WATERLOGGED (seagrass, kelp, etc.)
+            if (!current.contains(Properties.WATERLOGGED)
+                    && (current.getFluidState().isOf(Fluids.WATER) || current.getFluidState().isOf(Fluids.FLOWING_WATER))) {
+                return Blocks.AIR.getDefaultState();
             }
             return null;
         }

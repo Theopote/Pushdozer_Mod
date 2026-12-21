@@ -314,7 +314,7 @@ public class UndoRedoManager {
         }
 
         ValidatedUndoTargets validated = validateUndoTargets(
-            serverWorld, player, positions, originalStates, newStates, isUndo);
+            serverWorld, player, action.getType(), positions, originalStates, newStates, isUndo);
         if (validated.skippedUnavailable() > 0) {
             LOGGER.debug("Position validation skipped {} unavailable positions", validated.skippedUnavailable());
         }
@@ -367,6 +367,7 @@ public class UndoRedoManager {
     }
 
     private static ValidatedUndoTargets validateUndoTargets(ServerWorld serverWorld, PlayerEntity player,
+                                                            UndoAction.ActionType actionType,
                                                             List<BlockPos> positions,
                                                             List<BlockState> originalStates, List<BlockState> newStates,
                                                             boolean isUndo) {
@@ -388,7 +389,7 @@ public class UndoRedoManager {
 
             BlockState expectedCurrent = isUndo ? newStates.get(i) : originalStates.get(i);
             BlockState actualCurrent = serverWorld.getBlockState(pos);
-            if (!actualCurrent.equals(expectedCurrent)) {
+            if (!isUndoStateCompatible(actionType, expectedCurrent, actualCurrent)) {
                 skippedConflict++;
                 continue;
             }
@@ -398,6 +399,26 @@ public class UndoRedoManager {
         }
 
         return new ValidatedUndoTargets(validPositions, validNewStates, skippedUnavailable, skippedConflict);
+    }
+
+    /**
+     * Checks whether the current world state matches what undo/redo expects.
+     * For fluid operations, flowing fluid that crept back into a drained air cell is allowed
+     * so partial-lake drains can still be undone cleanly.
+     */
+    public static boolean isUndoStateCompatible(UndoAction.ActionType actionType,
+                                                BlockState expectedCurrent,
+                                                BlockState actualCurrent) {
+        if (actualCurrent.equals(expectedCurrent)) {
+            return true;
+        }
+        if (actionType == UndoAction.ActionType.FLUID_FILL
+                && expectedCurrent.isAir()
+                && !actualCurrent.getFluidState().isEmpty()
+                && !actualCurrent.getFluidState().isStill()) {
+            return true;
+        }
+        return false;
     }
 
     protected void syncUndoChangesToClient(ServerWorld serverWorld, PlayerEntity player, List<BlockPos> validPositions,

@@ -65,4 +65,17 @@ class RampPathHandlerTest extends PushdozerTestBase {
             assertEquals(width, coreAtMid, "width=" + width + " should span exactly that many core columns");
         }
     }
+
+    @Test
+    void computeRampColumns_doesNotExtendCorePastStartOrEnd() {
+        BlockPos start = new BlockPos(0, 64, 0);
+        BlockPos end = new BlockPos(10, 64, 0);
+
+        List<RampPathHandler.RampColumn> columns = RampPathHandler.computeRampColumns(start, end, 10, 4);
+        boolean anyCoreBeforeStart = columns.stream().anyMatch(c -> c.isCore() && c.x() < 0);
+        boolean anyCoreAfterEnd = columns.stream().anyMatch(c -> c.isCore() && c.x() > 10);
+
+        assertFalse(anyCoreBeforeStart, "Core ramp should not protrude behind start point");
+        assertFalse(anyCoreAfterEnd, "Core ramp should not protrude past end point");
+    }
 }

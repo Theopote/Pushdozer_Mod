@@ -269,6 +269,7 @@ public class RampPathHandler implements TerrainToolHandler {
                 double px = x - start.getX();
                 double pz = z - start.getZ();
 
+                double proj = (len > 1e-6) ? (px * dx + pz * dz) / len : 0.0;
                 double t = (lenSq > 1e-6) ? Math.clamp((px * dx + pz * dz) / lenSq, 0.0, 1.0) : 0.0;
                 double closestX = start.getX() + t * dx;
                 double closestZ = start.getZ() + t * dz;
@@ -281,13 +282,17 @@ public class RampPathHandler implements TerrainToolHandler {
 
                 int lane = (int) Math.round(lateralX * nx + lateralZ * nz);
                 int rampY = (int) Math.round(start.getY() + t * (end.getY() - start.getY()));
-                if (lane >= minLane && lane <= maxLane) {
+                boolean withinSegment = len <= 1e-6 ? dist <= coreOuter : (proj >= -0.5 && proj <= len + 0.5);
+                if (withinSegment && lane >= minLane && lane <= maxLane) {
                     result.add(new RampColumn(x, z, rampY, 1.0, true));
-                } else if (soft > 0 && dist <= totalRadius) {
-                    double ratio = (dist - coreOuter) / soft;
-                    double blend = 0.5 * (1.0 + Math.cos(Math.PI * Math.clamp(ratio, 0.0, 1.0)));
-                    if (blend > 0.01) {
-                        result.add(new RampColumn(x, z, rampY, blend, false));
+                } else if (soft > 0) {
+                    double excessDist = withinSegment ? (dist - coreOuter) : (dist - 0.5);
+                    if (excessDist >= 0.0 && excessDist <= soft) {
+                        double ratio = excessDist / soft;
+                        double blend = 0.5 * (1.0 + Math.cos(Math.PI * Math.clamp(ratio, 0.0, 1.0)));
+                        if (blend > 0.01) {
+                            result.add(new RampColumn(x, z, rampY, blend, false));
+                        }
                     }
                 }
             }
