@@ -2,6 +2,7 @@ package com.pushdozer.config;
 
 import com.pushdozer.PushdozerTestBase;
 import com.pushdozer.util.OperationPermissions;
+import net.minecraft.entity.player.PlayerAbilities;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -56,13 +57,20 @@ class ServerConfigAndMigrationTest extends PushdozerTestBase {
         Mockito.when(world.getServer()).thenReturn(server);
         Mockito.when(server.isSingleplayer()).thenReturn(false);
 
+        PlayerAbilities abilities = new PlayerAbilities();
+        abilities.allowModifyWorld = true;
+
         ServerPlayerEntity allowedPlayer = Mockito.mock(ServerPlayerEntity.class);
         Mockito.when(allowedPlayer.getUuid()).thenReturn(allowedId);
         Mockito.when(allowedPlayer.getName()).thenReturn(Text.literal("BuilderA"));
+        Mockito.when(allowedPlayer.getAbilities()).thenReturn(abilities);
+        Mockito.when(allowedPlayer.getEntityWorld()).thenReturn(world);
 
         ServerPlayerEntity blockedPlayer = Mockito.mock(ServerPlayerEntity.class);
         Mockito.when(blockedPlayer.getUuid()).thenReturn(blockedId);
         Mockito.when(blockedPlayer.getName()).thenReturn(Text.literal("GuestB"));
+        Mockito.when(blockedPlayer.getAbilities()).thenReturn(abilities);
+        Mockito.when(blockedPlayer.getEntityWorld()).thenReturn(world);
 
         PushdozerConfig cfg = new PushdozerConfig();
         cfg.setWorkMode(PushdozerConfig.WorkMode.EXCAVATE);
@@ -78,9 +86,10 @@ class ServerConfigAndMigrationTest extends PushdozerTestBase {
         cfg.setWorkMode(PushdozerConfig.WorkMode.FLUID_FILL);
         assertFalse(OperationPermissions.checkForTerrainOperation(allowedPlayer, world, cfg));
 
-        // Oversized brush denied by server maxBrushRadius=12
+        // Oversized brush denied by server maxBrushRadius=12 (active geometry footprint)
         cfg.setWorkMode(PushdozerConfig.WorkMode.EXCAVATE);
-        cfg.setRadius(16);
+        cfg.setGeometryType(PushdozerConfig.GeometryType.SPHERE);
+        cfg.setSphereRadius(16);
         assertFalse(OperationPermissions.checkForTerrainOperation(allowedPlayer, world, cfg));
     }
 }

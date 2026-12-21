@@ -280,17 +280,12 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
         return (((long) x) << 32) ^ (z & 0xffffffffL);
     }
 
+    /**
+     * No-op: do not force-generate chunks. Unloaded positions are skipped at apply time
+     * via {@link com.pushdozer.util.WorldBounds#isLoadedBuildablePos} (PD-10).
+     */
     private static void ensureChunksLoaded(World world, Iterable<BlockPos> positions) {
-        if (!(world instanceof ServerWorld serverWorld)) {
-            return;
-        }
-        Set<Long> loaded = new LinkedHashSet<>();
-        for (BlockPos pos : positions) {
-            ChunkPos chunkPos = new ChunkPos(pos);
-            if (loaded.add(chunkPos.toLong())) {
-                serverWorld.getChunk(chunkPos.x, chunkPos.z);
-            }
-        }
+        // Intentionally empty — forcing getChunk() caused remote chunk generation DoS.
     }
 
     private static void collectPlantUpdates(World world, BlockPos surfacePos, BlockState newSurfaceState,

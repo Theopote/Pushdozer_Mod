@@ -3,8 +3,10 @@ package com.pushdozer.util;
 import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.config.PushdozerServerConfig;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -24,12 +26,17 @@ public final class OperationPermissions {
     private OperationPermissions() {}
 
     public static boolean checkForTerrainOperation(PlayerEntity player, World world, PushdozerConfig config) {
-        if (world.getServer() != null && world.getServer().isSingleplayer()) {
+        // Only the integrated-server host bypasses server limits; LAN guests must pass checks (PD-14).
+        if (isIntegratedServerHost(player, world)) {
             return true;
         }
 
         PushdozerServerConfig serverConfig = PushdozerServerConfig.getInstance();
 
+        if (!player.getAbilities().allowModifyWorld) {
+            notifyDenied(player, Text.translatable("pushdozer.message.operation_denied.adventure_mode"));
+            return false;
+        }
         if (!checkPlayerAccess(player, serverConfig)) {
             return false;
         }
@@ -38,20 +45,72 @@ public final class OperationPermissions {
                 config.getWorkMode().getDisplayText()));
             return false;
         }
-        if (config != null && !checkBrushSize(player, config.getLargestBrushDimension(), serverConfig)) {
+        if (config != null && !checkBrushSize(player, resolveBrushFootprint(config), serverConfig)) {
             return false;
         }
-        return checkCooldown(player, serverConfig);
+        // Cooldown is checked here but recorded only after a successful edit (PD-33).
+        return isCooldownClear(player, serverConfig);
     }
 
     /**
      * Undo/redo access check: whitelist / creative / permission level only (no brush or cooldown).
      */
     public static boolean checkForUndoRedo(PlayerEntity player, World world) {
-        if (world.getServer() != null && world.getServer().isSingleplayer()) {
+        if (isIntegratedServerHost(player, world)) {
             return true;
         }
+        if (!player.getAbilities().allowModifyWorld) {
+            notifyDenied(player, Text.translatable("pushdozer.message.operation_denied.adventure_mode"));
+            return false;
+        }
         return checkPlayerAccess(player, PushdozerServerConfig.getInstance());
+    }
+
+    /**
+     * Vanilla spawn-protection / world-border check for a focus or candidate block.
+     */
+    public static boolean canModifyAt(PlayerEntity player, World world, BlockPos pos) {
+        if (player == null || world == null || pos == null) {
+            return false;
+        }
+        if (!player.getAbilities().allowModifyWorld) {
+            return false;
+        }
+        return world.canEntityModifyAt(player, pos);
+    }
+
+    public static void notifyCannotModify(PlayerEntity player) {
+        notifyDenied(player, Text.translatable("pushdozer.message.operation_denied.spawn_protection"));
+    }
+
+    /** Records cooldown after an edit actually applied blocks. */
+    public static void recordSuccessfulOperation(PlayerEntity player) {
+        if (player == null || player.getUuid() == null) {
+            return;
+        }
+        MinecraftServer server = player.getEntityWorld() != null ? player.getEntityWorld().getServer() : null;
+        if (server != null && isIntegratedServerHost(player, player.getEntityWorld())) {
+            return;
+        }
+        long cooldownMs = PushdozerServerConfig.getInstance().getOperationCooldownMs();
+        if (cooldownMs > 0L) {
+            LAST_OPERATION_TIME.put(player.getUuid(), System.currentTimeMillis());
+        }
+    }
+
+    private static boolean isIntegratedServerHost(PlayerEntity player, World world) {
+        MinecraftServer server = world != null ? world.getServer() : null;
+        if (server == null || !server.isSingleplayer()) {
+            return false;
+        }
+        return server.isHost(player.getPlayerConfigEntry());
+    }
+
+    private static int resolveBrushFootprint(PushdozerConfig config) {
+        if (config.getWorkMode() == PushdozerConfig.WorkMode.RAMP_PATH) {
+            return config.getRamp().getWidth() + config.getRamp().getSoftEdge() * 2;
+        }
+        return config.getActiveBrushDimension();
     }
 
     public static boolean checkBrushRadius(ServerPlayerEntity player, int radius) {
@@ -98,7 +157,7 @@ public final class OperationPermissions {
         return false;
     }
 
-    private static boolean checkCooldown(PlayerEntity player, PushdozerServerConfig serverConfig) {
+    private static boolean isCooldownClear(PlayerEntity player, PushdozerServerConfig serverConfig) {
         long cooldownMs = serverConfig.getOperationCooldownMs();
         if (cooldownMs <= 0L || player.getUuid() == null) {
             return true;
@@ -111,7 +170,6 @@ public final class OperationPermissions {
                 String.format("%.1f", remainingMs / 1000.0)));
             return false;
         }
-        LAST_OPERATION_TIME.put(player.getUuid(), now);
         return true;
     }
 

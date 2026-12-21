@@ -478,6 +478,10 @@ public class PushdozerConfig {
         return brush.getLargestBrushDimension();
     }
 
+    public int getActiveBrushDimension() {
+        return getBrush().getActiveBrushDimension();
+    }
+
     public int getLength() {
         return brush.getLength();
     }
@@ -977,16 +981,19 @@ public class PushdozerConfig {
 
         LegacyConfigMigration.ensureDefaults(config);
 
-        try {
-            if (!configFile.exists()) {
-                configFile.getParentFile().mkdirs();
-                configFile.createNewFile();
+        // Only create a default file when missing — never silently rewrite existing configs on load.
+        if (!configFile.exists()) {
+            try {
+                File parent = configFile.getParentFile();
+                if (parent != null) {
+                    parent.mkdirs();
+                }
+                try (FileWriter writer = new FileWriter(configFile)) {
+                    GSON.toJson(config, writer);
+                }
+            } catch (IOException e) {
+                PushdozerMod.LOGGER.error("Failed to save default configuration", e);
             }
-            try (FileWriter writer = new FileWriter(configFile)) {
-                GSON.toJson(config, writer);
-            }
-        } catch (IOException e) {
-            PushdozerMod.LOGGER.error("Failed to save default configuration", e);
         }
 
         return config;

@@ -47,7 +47,7 @@ public class BatchedNetworkManager {
     }
 
     public static BatchedNetworkManager getInstance() {
-        if (instance == null) {
+        if (instance == null || instance.scheduler.isShutdown()) {
             instance = new BatchedNetworkManager();
         }
         return instance;

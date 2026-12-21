@@ -135,29 +135,15 @@ public class NetworkManager {
     }
     
     /**
-     * 向所有玩家广播地形操作（使用批处理优化）
+     * Previously broadcast custom terrain payloads to all players in the dimension.
+     * That path is disabled: {@code setBlockState} with {@code NOTIFY_LISTENERS} already
+     * syncs nearby clients, and delayed full-dimension batches could overwrite newer states
+     * (ghost blocks / cross-dimension confusion — PD-12).
      */
-    public static void broadcastTerrainOperation(ServerWorld world, String operationType, 
+    public static void broadcastTerrainOperation(ServerWorld world, String operationType,
                                                List<BlockPos> positions, List<BlockState> states) {
-        try {
-            // 如果操作很小，直接发送
-            if (positions.size() <= 50) {
-                TerrainOperationPayload payload = new TerrainOperationPayload(operationType, positions, states);
-                
-                for (ServerPlayerEntity player : world.getPlayers()) {
-                    ServerPlayNetworking.send(player, payload);
-                }
-                
-                LOGGER.debug("直接广播地形操作 {} 到 {} 个玩家，方块数: {}", 
-                    operationType, world.getPlayers().size(), positions.size());
-            } else {
-                // 大操作使用批处理管理器
-                BatchedNetworkManager.getInstance().addTerrainOperation(world, operationType, positions, states);
-                LOGGER.debug("添加地形操作到批处理队列: {} 个方块", positions.size());
-            }
-        } catch (RuntimeException e) {
-            ExceptionPolicy.logBenignOrRethrow("广播地形操作", e, LOGGER);
-        }
+        LOGGER.debug("Skip custom terrain broadcast ({}, {} blocks); relying on vanilla block sync",
+            operationType, positions != null ? positions.size() : 0);
     }
 
     /**

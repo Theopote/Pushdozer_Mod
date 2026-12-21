@@ -8,9 +8,11 @@ import com.pushdozer.items.handlers.*;
 import com.pushdozer.operations.UndoAction;
 import com.pushdozer.registry.HandlerRegistry;
 import com.pushdozer.ui.PushdozerConfigScreenHandler;
+import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemGroups;
 import net.minecraft.registry.Registries;
@@ -26,6 +28,7 @@ import org.slf4j.LoggerFactory;
 
 import com.pushdozer.services.UndoRedoService;
 import com.pushdozer.network.NetworkManager;
+import com.pushdozer.util.OperationPermissions;
 
 public class PushdozerMod implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("pushdozer");
@@ -46,7 +49,11 @@ public class PushdozerMod implements ModInitializer {
         ModItems.registerItems();
         PushdozerMod.LOGGER.info("Successfully registered item: {}", Registries.ITEM.getId(ModItems.PUSHDOZER_ITEM));
 
-        config = PushdozerConfig.getInstance();
+        // Client config singleton is only for local UI/preview. Dedicated servers use
+        // per-player ConfigService copies and must not load/rewrite pushdozer_config.json (PD-37).
+        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
+            config = PushdozerConfig.getInstance();
+        }
         PushdozerServerConfig.getInstance();
 
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(content -> {
@@ -151,6 +158,7 @@ public class PushdozerMod implements ModInitializer {
 
     public static void pushUndoAction(PlayerEntity player, UndoAction action) {
         UndoRedoService.getInstance().pushUndoAction(player, action);
+        OperationPermissions.recordSuccessfulOperation(player);
     }
 
     /**

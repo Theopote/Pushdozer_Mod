@@ -68,6 +68,8 @@
   "pushdozer.message.operation_denied.region_busy": "Target area is busy. Wait for the current edit to finish.",
   "pushdozer.message.operation_denied.undo_conflict": "Undo/redo could not apply: area busy or blocks changed.",
   "pushdozer.message.operation_denied.empty_breakable_list": "Excavation block list is empty: select breakable blocks in config first.",
+  "pushdozer.message.operation_denied.adventure_mode": "Cannot modify blocks in adventure mode.",
+  "pushdozer.message.operation_denied.spawn_protection": "Cannot modify blocks inside spawn protection or outside the world border.",
   "pushdozer.message.undo_redo.partial.undo": "Undid %1$s/%2$s blocks (some positions were changed or unavailable)",
   "pushdozer.message.undo_redo.partial.redo": "Redid %1$s/%2$s blocks (some positions were changed or unavailable)",
   "pushdozer.command.server_config_reload_failed": "Reload failed: server config file is invalid; previous settings were kept.",

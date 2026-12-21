@@ -126,6 +126,9 @@ public class PlacementHandler implements TerrainToolHandler {
         if (intersectsPlayer(player, pos)) {
             return false;
         }
+        if (!OperationPermissions.canModifyAt(player, world, pos)) {
+            return false;
+        }
         if (config.isBlockIgnored(state.getBlock())) {
             return false;
         }
@@ -330,6 +333,10 @@ public class PlacementHandler implements TerrainToolHandler {
         }
 
         if (intersectsPlayer(player, pos)) {
+            return false;
+        }
+
+        if (!OperationPermissions.canModifyAt(player, world, pos)) {
             return false;
         }
 

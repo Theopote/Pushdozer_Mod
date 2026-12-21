@@ -53,6 +53,10 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
         }
 
         BlockPos basePos = ShapeUtil.getTargetBlockPos(player, config);
+        if (!OperationPermissions.canModifyAt(player, world, basePos)) {
+            OperationPermissions.notifyCannotModify(player);
+            return;
+        }
         GeometryShape shape = ShapeUtil.createShape(player, config, basePos);
 
         if (shape == null) {
@@ -64,6 +68,7 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
         List<BlockState> newStates = new ArrayList<>();
 
         processTerrain(world, shape, basePos, config, affectedPositions, originalStates, newStates);
+        filterUnmodifiablePositions(player, world, affectedPositions, originalStates, newStates);
 
         if (affectedPositions.isEmpty() || !(world instanceof ServerWorld serverWorld)) {
             return;
@@ -301,6 +306,19 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
      */
     protected BlockPos findGroundBlock(World world, BlockPos initialPos) {
         return TerrainSurfaceQueries.findGroundBlock(world, initialPos);
+    }
+
+    private static void filterUnmodifiablePositions(PlayerEntity player, World world,
+                                                    List<BlockPos> positions,
+                                                    List<BlockState> originalStates,
+                                                    List<BlockState> newStates) {
+        for (int i = positions.size() - 1; i >= 0; i--) {
+            if (!OperationPermissions.canModifyAt(player, world, positions.get(i))) {
+                positions.remove(i);
+                originalStates.remove(i);
+                newStates.remove(i);
+            }
+        }
     }
 
     /**

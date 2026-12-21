@@ -84,6 +84,7 @@ public class ExcavationHandler implements TerrainToolHandler {
         List<BlockPos> filtered = worldPositions.stream()
             .filter(pos -> isValidBreakTarget(world.getBlockState(pos), world, pos, config))
             .filter(pos -> isValidHeightForExcavation(pos, player, config))
+            .filter(pos -> OperationPermissions.canModifyAt(player, world, pos))
             .collect(Collectors.toCollection(ArrayList::new));
 
         if (!filtered.isEmpty()) {
@@ -98,6 +99,7 @@ public class ExcavationHandler implements TerrainToolHandler {
         return shape.getBlockPositions().stream()
                 .filter(pos -> isValidBreakTarget(world.getBlockState(pos), world, pos, config))
                 .filter(pos -> isValidHeightForExcavation(pos, player, config))
+                .filter(pos -> OperationPermissions.canModifyAt(player, world, pos))
                 .collect(Collectors.toList());
     }
 

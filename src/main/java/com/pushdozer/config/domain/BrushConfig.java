@@ -156,6 +156,21 @@ public class BrushConfig {
         return max;
     }
 
+    /** Footprint of the currently selected geometry only (PD-34). */
+    public int getActiveBrushDimension() {
+        PushdozerConfig.GeometryType type = geometryType != null ? geometryType : PushdozerConfig.GeometryType.BOX;
+        return switch (type) {
+            case SPHERE -> sphereRadius;
+            case BOX -> Math.max(Math.max(length, width), boxHeight);
+            case CYLINDER -> Math.max(cylinderRadius, cylinderHeight);
+            case CONE -> Math.max(coneRadius, coneHeight);
+            case OCTAHEDRON -> octahedronRadius;
+            case ELLIPSOID -> Math.max(Math.max(length, width), ellipsoidHeight);
+            case TETRAHEDRON -> Math.max(tetrahedronEdgeLength, tetrahedronHeight);
+            case TRIANGULAR_PRISM -> Math.max(triangularPrismSideLength, triangularPrismHeight);
+        };
+    }
+
     public int getLength() {
         return length;
     }
