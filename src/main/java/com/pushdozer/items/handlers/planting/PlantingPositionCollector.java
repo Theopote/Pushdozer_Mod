@@ -4,9 +4,11 @@ import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.items.handlers.planting.model.PlantingPosition;
 import com.pushdozer.items.handlers.vegetation.PlantBlockClassifier;
 import com.pushdozer.shapes.GeometryShape;
+import com.pushdozer.util.HeightConstraints;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.util.math.BlockPos;
@@ -33,8 +35,15 @@ public class PlantingPositionCollector {
      * 性能优化版本：批量获取BlockState以提高性能
      */
     public List<PlantingPosition> collect(World world, GeometryShape shape) {
+        return collect(world, shape, null);
+    }
+
+    public List<PlantingPosition> collect(World world, GeometryShape shape, PlayerEntity player) {
         List<PlantingPosition> positions = new ArrayList<>();
         PushdozerConfig.PlantType plantType = config.getPlantType();
+        BlockPos brushCenter = shape.getCenter();
+        int brushMinY = shape.getMinY(brushCenter);
+        int brushMaxY = shape.getMaxY(brushCenter);
 
         Set<Long> seenColumns = new HashSet<>();
         if (plantType == PushdozerConfig.PlantType.CUSTOM) {
@@ -62,6 +71,9 @@ public class PlantingPositionCollector {
                         ? Arrays.asList(seabedWaterPos, landCandidate)
                         : Arrays.asList(landCandidate, seabedWaterPos);
                 for (BlockPos candidate : candidates) {
+                    if (!isPlantSurfaceInScope(candidate.getY(), brushMinY, brushMaxY, player)) {
+                        continue;
+                    }
                     BlockState cs = world.getBlockState(candidate);
                     boolean land = candidate.equals(landCandidate);
 
@@ -120,6 +132,9 @@ public class PlantingPositionCollector {
                 int x = pos.getX();
                 int z = pos.getZ();
                 int surfaceY = world.getTopY(Heightmap.Type.WORLD_SURFACE, x, z);
+                if (!isPlantSurfaceInScope(surfaceY, brushMinY, brushMaxY, player)) {
+                    continue;
+                }
                 BlockPos topPos = new BlockPos(x, surfaceY, z);
                 BlockState topState = world.getBlockState(topPos);
                 // 树木使用地表方块作为生成中心；花/草优先替换顶层可替换方块（如短草），否则用顶层上方一格
@@ -161,6 +176,14 @@ public class PlantingPositionCollector {
             if (b != null && PlantBlockClassifier.isLiveCoral(b)) return true;
         }
         return false;
+    }
+
+    /** Surface must sit inside the brush Y band and on/above the elevation plane (PD-19). */
+    private boolean isPlantSurfaceInScope(int surfaceY, int brushMinY, int brushMaxY, PlayerEntity player) {
+        if (!HeightConstraints.isYInsideBrushBand(surfaceY, brushMinY, brushMaxY)) {
+            return false;
+        }
+        return HeightConstraints.isGroundAllowedForColumnEdit(surfaceY, player, config);
     }
 
     /**

@@ -159,17 +159,61 @@ public class PlacementHandler implements TerrainToolHandler {
         int minY = shape.getMinY(center);
         int maxY = shape.getMaxY(center);
 
-        // 遍历笔刷体积内每一层；空中与接触地形均可铺设，仅替换空气/装饰/非实心方块
+        // Collect valid targets per XZ column so adaptive fill can use one ground sample (PD-22).
+        Map<Long, NavigableMap<Integer, BlockPos>> columns = new LinkedHashMap<>();
         for (int y = maxY; y >= minY; y--) {
             for (BlockPos pos : shape.getBlocksInLayer(center, y)) {
-                if (isValidPlacementPosition(pos, world, shape, player, config)) {
-                    originalStates.add(world.getBlockState(pos));
-                    placedBlocks.add(pos);
-
-                    Block fillBlock = getFillBlock(pos, world, config);
-                    fillBlock = applyBlockReplacementRules(fillBlock);
-                    newStates.add(fillBlock.getDefaultState());
+                if (!isValidPlacementPosition(pos, world, shape, player, config)) {
+                    continue;
                 }
+                long key = BlockPos.asLong(pos.getX(), 0, pos.getZ());
+                columns.computeIfAbsent(key, ignored -> new TreeMap<>()).put(pos.getY(), pos.toImmutable());
+            }
+        }
+
+        boolean naturalMode = config.getPlaceMode() == PushdozerConfig.PlaceMode.NATURAL_BLOCK;
+        Block naturalBlock = naturalMode ? config.getSelectedNaturalBlock() : null;
+        if (naturalMode && !BlockSafetyPolicy.isAllowedFillBlock(naturalBlock)) {
+            naturalBlock = Blocks.STONE;
+        }
+
+        for (NavigableMap<Integer, BlockPos> column : columns.values()) {
+            if (column.isEmpty()) {
+                continue;
+            }
+            int topY = column.lastKey();
+            BlockPos lowest = column.firstEntry().getValue();
+
+            Block surfaceBlock;
+            Block fillerBlock;
+            if (naturalMode) {
+                surfaceBlock = naturalBlock;
+                fillerBlock = naturalBlock;
+            } else {
+                BlockPos ground = TerrainBlockSelector.findSolidGroundBelow(
+                    lowest, world, TerrainBlockSelector.MAX_GROUND_SEARCH_DEPTH);
+                TerrainBlockSelector.ColumnFillMaterials materials =
+                    TerrainBlockSelector.resolveColumnFillMaterials(world, ground, lowest);
+                surfaceBlock = materials.surface();
+                fillerBlock = materials.filler();
+                if (!BlockSafetyPolicy.isAllowedFillBlock(surfaceBlock)) {
+                    surfaceBlock = Blocks.STONE;
+                }
+                if (!BlockSafetyPolicy.isAllowedFillBlock(fillerBlock)) {
+                    fillerBlock = Blocks.STONE;
+                }
+            }
+
+            for (Map.Entry<Integer, BlockPos> entry : column.entrySet()) {
+                BlockPos pos = entry.getValue();
+                Block fillBlock = entry.getKey() == topY ? surfaceBlock : fillerBlock;
+                fillBlock = applyBlockReplacementRules(fillBlock);
+                if (!BlockSafetyPolicy.isAllowedFillBlock(fillBlock)) {
+                    fillBlock = Blocks.STONE;
+                }
+                originalStates.add(world.getBlockState(pos));
+                placedBlocks.add(pos);
+                newStates.add(fillBlock.getDefaultState());
             }
         }
 
@@ -225,22 +269,6 @@ public class PlacementHandler implements TerrainToolHandler {
             LOGGER.info("广播放置操作到其他玩家，影响方块数: {}，边界扩展: {}",
                 applied.positions().size(), boundaryExtension.getSize());
         }
-    }
-
-    /**
-     * 获取要放置的方块
-     */
-    private Block getFillBlock(BlockPos pos, World world, PushdozerConfig config) {
-        Block fill;
-        if (config.getPlaceMode() == PushdozerConfig.PlaceMode.NATURAL_BLOCK) {
-            fill = config.getSelectedNaturalBlock();
-        } else {
-            fill = TerrainBlockSelector.getNaturalTerrainBlock(pos, world);
-        }
-        if (!BlockSafetyPolicy.isAllowedFillBlock(fill)) {
-            return Blocks.STONE;
-        }
-        return fill;
     }
 
     /**

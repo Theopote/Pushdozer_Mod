@@ -5,6 +5,7 @@ import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.items.handlers.terrain.TerrainSurfaceQueries;
 import com.pushdozer.shapes.GeometryShape;
 import com.pushdozer.util.BlockSafetyPolicy;
+import com.pushdozer.util.HeightConstraints;
 import com.pushdozer.util.PositionRandom;
 import com.pushdozer.util.OperationPermissions;
 import com.pushdozer.util.ShapeUtil;
@@ -30,6 +31,8 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
 
     /** Set for the synchronous planning phase of each operation; not read from async callbacks. */
     protected PushdozerConfig config;
+    /** Player for the current synchronous planning phase (elevation / permission context). */
+    protected PlayerEntity operationPlayer;
 
     // REFINED: 简化忽略方块列表，使用BlockTags替代大部分硬编码
     protected static final Set<Block> IGNORED_BLOCKS = Set.of(
@@ -46,6 +49,7 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
     @Override
     public void handleOperation(PlayerEntity player, World world, UndoAction.ActionType actionType, PushdozerConfig config) {
         this.config = config;
+        this.operationPlayer = player;
         if (world.isClient()) return;
 
         if (!OperationPermissions.checkForTerrainOperation(player, world, config)) {
@@ -163,9 +167,10 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
 
         int padding = getSamplePaddingBlocks(config);
         Set<BlockPos> samplePositions = expandColumnPositions(modifyColumns, padding);
-        int searchStartY = shape.getMaxY(brushCenter);
+        int searchMinY = shape.getMinY(brushCenter);
+        int searchMaxY = shape.getMaxY(brushCenter);
         Map<BlockPos, TerrainColumn> sampleColumns =
-            collectTerrainColumnsForPositions(world, samplePositions, searchStartY);
+            collectTerrainColumnsForPositions(world, samplePositions, searchMinY, searchMaxY);
 
         if (sampleColumns.isEmpty()) {
             return;
@@ -222,24 +227,21 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
     }
 
     protected Map<BlockPos, TerrainColumn> collectTerrainColumnsForPositions(World world, Set<BlockPos> columnPositions,
-                                                                             int searchStartY) {
+                                                                             int searchMinY, int searchMaxY) {
         Map<BlockPos, TerrainColumn> columns = new HashMap<>();
         for (BlockPos columnXZ : columnPositions) {
-            BlockPos groundPos = findGroundBlock(world, columnXZ.withY(searchStartY));
+            BlockPos groundPos = TerrainSurfaceQueries.findGroundInYBand(
+                world, columnXZ.getX(), columnXZ.getZ(), searchMinY, searchMaxY);
             if (groundPos == null) {
                 continue;
             }
 
             BlockState groundState = world.getBlockState(groundPos);
             if (isIgnoredBlock(groundState) || groundState.isAir()) {
-                groundPos = findGroundBlock(world, groundPos.down());
-                if (groundPos == null) {
-                    continue;
-                }
-                groundState = world.getBlockState(groundPos);
+                continue;
             }
 
-            if (isIgnoredBlock(groundState) || groundState.isAir()) {
+            if (!HeightConstraints.isGroundAllowedForColumnEdit(groundPos.getY(), operationPlayer, config)) {
                 continue;
             }
 
@@ -255,7 +257,8 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
                                                                  PushdozerConfig config) {
         Set<BlockPos> modifyColumns = collectModifyColumnPositions(shape);
         Set<BlockPos> samplePositions = expandColumnPositions(modifyColumns, getSamplePaddingBlocks(config));
-        return collectTerrainColumnsForPositions(world, samplePositions, shape.getMaxY(brushCenter));
+        return collectTerrainColumnsForPositions(
+            world, samplePositions, shape.getMinY(brushCenter), shape.getMaxY(brushCenter));
     }
 
     /** Cosine edge falloff from 80% to 100% of brush radius (0 at edge, 1 in core). */

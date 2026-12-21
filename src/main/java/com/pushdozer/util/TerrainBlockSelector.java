@@ -21,64 +21,87 @@ public final class TerrainBlockSelector {
     // 私有构造函数，防止工具类被实例化
     private TerrainBlockSelector() {}
 
+    /** Cap downward ground probes so floating fills do not scan the full world column (PD-22). */
+    public static final int MAX_GROUND_SEARCH_DEPTH = 64;
+
+    /**
+     * Surface + subsurface materials for one XZ column fill (PD-22).
+     */
+    public record ColumnFillMaterials(Block surface, Block filler) {
+    }
+
     /**
      * 根据给定位置的地形和生物群系，获取一个自然的填充方块。
-     * 
-     * @param pos 目标位置
-     * @param world 所在世界
-     * @return 一个合适的自然方块
+     * Prefer {@link #resolveColumnFillMaterials} when filling multiple Y levels in one column.
      */
     public static Block getNaturalTerrainBlock(BlockPos pos, World world) {
-        // 1. 寻找坚实的地面位置
-        BlockPos groundPos = findSolidGround(pos, world);
-        // 如果找不到地面（例如在虚空中），返回一个安全的默认值
+        BlockPos groundPos = findSolidGroundBelow(pos, world, MAX_GROUND_SEARCH_DEPTH);
         if (groundPos == null) {
             LOGGER.debug("在位置 {} 找不到坚实地面，使用默认方块 STONE", pos);
             return Blocks.STONE;
+        }
+        ColumnFillMaterials materials = resolveColumnFillMaterials(world, groundPos, pos);
+        // Single-cell callers: grass only when this cell is the exposed top.
+        boolean exposedTop = world.getBlockState(pos.up()).isAir();
+        return exposedTop ? materials.surface() : materials.filler();
+    }
+
+    /**
+     * Resolve top/filler blocks once per column from a known ground sample (PD-22).
+     */
+    public static ColumnFillMaterials resolveColumnFillMaterials(World world, BlockPos groundPos, BlockPos columnHint) {
+        if (groundPos == null) {
+            Block biomeTop = getBiomeTopBlock(columnHint, world);
+            return columnMaterialsForTop(biomeTop);
         }
 
         BlockState groundState = world.getBlockState(groundPos);
         Block groundBlock = groundState.getBlock();
 
-        // 2. 特殊逻辑处理
-        // 如果下方是草方块/泥土，且当前位置暴露在空气中，则使用草方块，否则用泥土
-        if (groundState.isIn(BlockTags.DIRT)) { // 使用标签来覆盖 DIRT, GRASS_BLOCK, PODZOL, MYCELIUM 等
-            return world.getBlockState(pos.up()).isAir() ? Blocks.GRASS_BLOCK : Blocks.DIRT;
+        if (groundState.isIn(BlockTags.DIRT)) {
+            Block surface = groundBlock == Blocks.PODZOL ? Blocks.PODZOL
+                : groundBlock == Blocks.MYCELIUM ? Blocks.MYCELIUM
+                : Blocks.GRASS_BLOCK;
+            return new ColumnFillMaterials(surface, Blocks.DIRT);
         }
-        // 对于沙子和石头，保留原样
         if (groundState.isIn(BlockTags.SAND) || groundState.isIn(BlockTags.BASE_STONE_OVERWORLD)) {
-            return groundBlock;
+            return new ColumnFillMaterials(groundBlock, groundBlock);
         }
-        // 下界方块特殊处理
         if (groundState.isIn(BlockTags.NYLIUM) || groundBlock == Blocks.NETHERRACK) {
-            return Blocks.NETHERRACK;
+            return new ColumnFillMaterials(Blocks.NETHERRACK, Blocks.NETHERRACK);
         }
 
-        // 3. 默认情况：使用生物群系的默认顶层方块
-        // 这种方法可以自动适应原版和模组添加的生物群系
-        return getBiomeTopBlock(pos, world);
+        return columnMaterialsForTop(getBiomeTopBlock(columnHint != null ? columnHint : groundPos, world));
+    }
+
+    private static ColumnFillMaterials columnMaterialsForTop(Block top) {
+        if (top == Blocks.GRASS_BLOCK || top == Blocks.PODZOL || top == Blocks.MYCELIUM) {
+            return new ColumnFillMaterials(top, Blocks.DIRT);
+        }
+        if (top == null) {
+            return new ColumnFillMaterials(Blocks.STONE, Blocks.STONE);
+        }
+        return new ColumnFillMaterials(top, top);
     }
 
     /**
-     * 从起始位置向下寻找第一个非空气、非流体的方块。
-     * 
-     * @param startPos 起始位置
-     * @param world 所在世界
-     * @return 地面方块的位置，如果未找到则返回 null
+     * Walk downward from {@code startPos} (exclusive of start) up to {@code maxDepth} blocks.
      */
-    private static BlockPos findSolidGround(BlockPos startPos, World world) {
+    public static BlockPos findSolidGroundBelow(BlockPos startPos, World world, int maxDepth) {
+        if (startPos == null || world == null || maxDepth <= 0) {
+            return null;
+        }
         BlockPos.Mutable mutablePos = new BlockPos.Mutable(startPos.getX(), startPos.getY(), startPos.getZ());
+        int minY = Math.max(world.getBottomY(), startPos.getY() - maxDepth);
 
-        // 使用 world.getBottomY() 来适应带有负高度的世界
-        while (mutablePos.getY() > world.getBottomY()) {
+        while (mutablePos.getY() > minY) {
             mutablePos.move(0, -1, 0);
             BlockState state = world.getBlockState(mutablePos);
-            // 寻找第一个不是空气且不是流体的方块
             if (!state.isAir() && state.getFluidState().isEmpty()) {
                 return mutablePos.toImmutable();
             }
         }
-        return null; // 如果循环结束仍未找到，说明到达世界底部
+        return null;
     }
 
     /**

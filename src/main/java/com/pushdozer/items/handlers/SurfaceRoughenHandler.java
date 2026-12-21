@@ -75,9 +75,10 @@ public class SurfaceRoughenHandler extends AbstractTerrainToolHandler {
 
         int padding = getSamplePaddingBlocks(config);
         Set<BlockPos> samplePositions = expandColumnPositions(modifyColumns, padding);
-        int searchStartY = shape.getMaxY(brushCenter);
+        int searchMinY = shape.getMinY(brushCenter);
+        int searchMaxY = shape.getMaxY(brushCenter);
         Map<BlockPos, TerrainColumn> sampleColumns =
-            collectTerrainColumnsForPositions(world, samplePositions, searchStartY);
+            collectTerrainColumnsForPositions(world, samplePositions, searchMinY, searchMaxY);
 
         if (sampleColumns.isEmpty()) {
             return;

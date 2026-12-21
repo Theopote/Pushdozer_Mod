@@ -77,6 +77,30 @@ public final class TerrainSurfaceQueries {
     }
 
     /**
+     * Find the topmost solid ground inside {@code [minY, maxY]} only — no climb above the brush (PD-19).
+     */
+    public static BlockPos findGroundInYBand(World world, int x, int z, int minY, int maxY) {
+        if (world == null) {
+            return null;
+        }
+        int bottomY = world.getBottomY();
+        int top = maxY;
+        int bottom = Math.max(minY, bottomY);
+        if (top < bottom) {
+            return null;
+        }
+        BlockPos.Mutable cursor = new BlockPos.Mutable(x, top, z);
+        while (cursor.getY() >= bottom) {
+            BlockState state = world.getBlockState(cursor);
+            if (state != null && !state.isAir() && !isWater(world, cursor) && !isIgnoredBlock(state)) {
+                return cursor.toImmutable();
+            }
+            cursor.move(0, -1, 0);
+        }
+        return null;
+    }
+
+    /**
      * Reference surface Y for heightmap guard (world surface or ocean floor when flooded).
      * Falls back to a full-column scan when heightmap data does not match placed blocks.
      */

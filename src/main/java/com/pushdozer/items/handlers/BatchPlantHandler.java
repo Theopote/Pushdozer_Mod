@@ -64,7 +64,7 @@ public class BatchPlantHandler implements TerrainToolHandler {
 
         PushdozerMod.LOGGER.info("Batch planting started at position: {}, plant type: {}", brushCenter, config.getPlantType());
 
-        List<PlantingPosition> plantingPositions = positionCollector.collect(serverWorld, shape);
+        List<PlantingPosition> plantingPositions = positionCollector.collect(serverWorld, shape, player);
         if (plantingPositions.isEmpty()) {
             PushdozerMod.LOGGER.info("No planting positions found");
             return;

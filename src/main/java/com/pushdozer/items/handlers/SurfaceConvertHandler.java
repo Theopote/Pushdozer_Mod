@@ -10,6 +10,7 @@ import com.pushdozer.items.handlers.vegetation.PlantBlockClassifier;
 import com.pushdozer.operations.BlockOperation;
 import com.pushdozer.operations.UndoAction;
 import com.pushdozer.shapes.GeometryShape;
+import com.pushdozer.util.HeightConstraints;
 import com.pushdozer.util.OperationPermissions;
 import com.pushdozer.util.ShapeUtil;
 import com.pushdozer.util.TerrainOperationFeedback;
@@ -86,7 +87,7 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
             return SurfaceConvertApplyResult.invalidMaterial();
         }
 
-        SurfaceConvertPlan plan = planSurfaceChanges(world, shape, brushCenter, config, materials);
+        SurfaceConvertPlan plan = planSurfaceChanges(world, player, shape, brushCenter, config, materials);
         if (plan.columns().isEmpty()) {
             return SurfaceConvertApplyResult.noColumns();
         }
@@ -147,8 +148,8 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
     ) {
     }
 
-    private static SurfaceConvertPlan planSurfaceChanges(World world, GeometryShape shape, BlockPos brushCenter,
-                                                         PushdozerConfig config,
+    private static SurfaceConvertPlan planSurfaceChanges(World world, PlayerEntity player, GeometryShape shape,
+                                                         BlockPos brushCenter, PushdozerConfig config,
                                                          SurfaceConvertMaterialSelector.SelectionContext materials) {
         Set<BlockPos> columns = collectBrushColumns(shape);
         if (columns.isEmpty()) {
@@ -165,7 +166,8 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
         Block sourceBlock = null;
         Block targetBlock = null;
 
-        int searchStartY = shape.getMaxY(brushCenter);
+        int searchMinY = shape.getMinY(brushCenter);
+        int searchMaxY = shape.getMaxY(brushCenter);
         int maxBelowSurfaceDepth = config.getSurfaceConvertMaxBelowSurfaceDepth();
         boolean allowArtificial = config.isConvertArtificialSurfaces();
         PushdozerConfig.SlopeFilterMode slopeFilter = config.getSurface().getSurfaceConvertSlopeFilter();
@@ -178,13 +180,16 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
 
         for (BlockPos columnXZ : columns) {
             BlockPos groundPos = resolveConvertibleSurface(
-                world, columnXZ, searchStartY, maxBelowSurfaceDepth, allowArtificial);
+                world, columnXZ, searchMinY, searchMaxY, maxBelowSurfaceDepth, allowArtificial);
             if (groundPos == null) {
+                continue;
+            }
+            if (!HeightConstraints.isGroundAllowedForColumnEdit(groundPos.getY(), player, config)) {
                 continue;
             }
 
             if (slopeFilter != PushdozerConfig.SlopeFilterMode.ALL) {
-                double slopeDeg = estimateColumnSlopeDegrees(world, groundPos, searchStartY, heightCache);
+                double slopeDeg = estimateColumnSlopeDegrees(world, groundPos, searchMaxY, heightCache);
                 if (!matchesSlopeFilter(slopeDeg, slopeFilter, slopeAngle)) {
                     continue;
                 }
@@ -340,14 +345,25 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
 
     public static BlockPos resolveConvertibleSurface(World world, BlockPos columnXZ, int searchStartY,
                                               int maxBelowSurfaceDepth, boolean allowArtificial) {
-        BlockPos searchStart = columnXZ.withY(searchStartY);
-        BlockPos candidate = TerrainSurfaceQueries.findGroundBlock(world, searchStart);
+        return resolveConvertibleSurface(world, columnXZ, world.getBottomY(), searchStartY,
+            maxBelowSurfaceDepth, allowArtificial);
+    }
+
+    public static BlockPos resolveConvertibleSurface(World world, BlockPos columnXZ,
+                                              int searchMinY, int searchMaxY,
+                                              int maxBelowSurfaceDepth, boolean allowArtificial) {
+        BlockPos candidate = TerrainSurfaceQueries.findGroundInYBand(
+            world, columnXZ.getX(), columnXZ.getZ(), searchMinY, searchMaxY);
         if (candidate == null) {
-            candidate = TerrainSurfaceQueries.findSolidBelow(world, searchStart);
+            return null;
         }
         int attempts = 0;
         while (candidate != null && attempts < 16) {
             attempts++;
+
+            if (candidate.getY() < searchMinY) {
+                return null;
+            }
 
             if (TerrainSurfaceQueries.isWater(world, candidate)) {
                 return null;
@@ -358,7 +374,7 @@ public class SurfaceConvertHandler implements TerrainToolHandler {
                 || NaturalTerrainClassifier.isProtectedSource(state)
                 || !NaturalTerrainClassifier.isConvertibleSource(state, allowArtificial)) {
                 candidate = candidate.down();
-                if (candidate.getY() < world.getBottomY()) {
+                if (candidate.getY() < searchMinY || candidate.getY() < world.getBottomY()) {
                     return null;
                 }
                 continue;

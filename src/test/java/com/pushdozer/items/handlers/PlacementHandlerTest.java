@@ -1,6 +1,8 @@
 package com.pushdozer.items.handlers;
 
 import com.pushdozer.PushdozerTestBase;
+import com.pushdozer.util.HeightConstraints;
+import com.pushdozer.util.TerrainBlockSelector;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.player.PlayerEntity;
@@ -10,7 +12,9 @@ import net.minecraft.world.World;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -35,5 +39,39 @@ class PlacementHandlerTest extends PushdozerTestBase {
         when(world.getBlockState(any())).thenReturn(air);
 
         assertTrue(handler.isAllowedBlock(air, world, pos));
+    }
+
+    @Test
+    void columnFillMaterials_dirtGroundUsesGrassTopAndDirtFiller() {
+        World world = Mockito.mock(World.class);
+        BlockPos ground = new BlockPos(0, 60, 0);
+        BlockState grass = Mockito.mock(BlockState.class);
+        when(grass.getBlock()).thenReturn(Blocks.GRASS_BLOCK);
+        when(grass.isIn(net.minecraft.registry.tag.BlockTags.DIRT)).thenReturn(true);
+        when(world.getBlockState(ground)).thenReturn(grass);
+
+        TerrainBlockSelector.ColumnFillMaterials mats =
+            TerrainBlockSelector.resolveColumnFillMaterials(world, ground, ground.up());
+        assertEquals(Blocks.GRASS_BLOCK, mats.surface());
+        assertEquals(Blocks.DIRT, mats.filler());
+    }
+
+    @Test
+    void findSolidGroundBelow_respectsMaxDepth() {
+        World world = Mockito.mock(World.class);
+        when(world.getBottomY()).thenReturn(-64);
+        BlockState air = Mockito.mock(BlockState.class);
+        when(air.isAir()).thenReturn(true);
+        when(air.getFluidState()).thenReturn(net.minecraft.fluid.Fluids.EMPTY.getDefaultState());
+        when(world.getBlockState(any())).thenReturn(air);
+
+        BlockPos start = new BlockPos(0, 100, 0);
+        assertNull(TerrainBlockSelector.findSolidGroundBelow(start, world, 8));
+    }
+
+    @Test
+    void heightConstraints_brushBandAndColumnPlane() {
+        assertTrue(HeightConstraints.isYInsideBrushBand(64, 60, 70));
+        assertFalse(HeightConstraints.isYInsideBrushBand(80, 60, 70));
     }
 }
