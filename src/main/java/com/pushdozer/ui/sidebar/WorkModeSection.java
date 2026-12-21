@@ -29,8 +29,10 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.MathHelper;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
@@ -41,6 +43,28 @@ public class WorkModeSection extends SidebarSection {
     private static final String FLYOUT_ID = "work_mode";
     private static final int MAX_SURFACE_BLOCKS = 5;
     private static final int BLOCK_ICON_SIZE = 20;
+    private static final int COLOR_WARNING_TEXT = 0xFFFFB74D;
+
+    public static final List<String> COMMON_TERRAIN_BLOCK_IDS = List.of(
+        "minecraft:dirt",
+        "minecraft:grass_block",
+        "minecraft:coarse_dirt",
+        "minecraft:podzol",
+        "minecraft:stone",
+        "minecraft:deepslate",
+        "minecraft:cobblestone",
+        "minecraft:granite",
+        "minecraft:diorite",
+        "minecraft:andesite",
+        "minecraft:tuff",
+        "minecraft:gravel",
+        "minecraft:sand",
+        "minecraft:red_sand",
+        "minecraft:sandstone",
+        "minecraft:clay",
+        "minecraft:netherrack",
+        "minecraft:snow_block"
+    );
 
     private final SidebarHost host;
     private final PushdozerConfig config;
@@ -138,7 +162,8 @@ public class WorkModeSection extends SidebarSection {
             int textWidth = textRenderer.getWidth(mutedHintLine.text());
             int tx = mutedHintLine.x() + Math.max(0, (mutedHintLine.width() - textWidth) / 2);
             int ty = mutedHintLine.y() + (SidebarStyle.ROW_HEIGHT - textRenderer.fontHeight) / 2;
-            context.drawText(textRenderer, mutedHintLine.text(), tx, ty, SidebarStyle.COLOR_MUTED_TEXT, false);
+            String trimmed = textRenderer.trimToWidth(mutedHintLine.text().getString(), mutedHintLine.width());
+            context.drawText(textRenderer, trimmed, tx, ty, mutedHintLine.color(), false);
         }
     }
 
@@ -195,8 +220,14 @@ public class WorkModeSection extends SidebarSection {
     // ==================== 1. Excavate ====================
 
     private int layoutExcavate(int x, int y, int width) {
+        int currentY = y;
+        int selectedCount = config.getBreakableBlocks().size();
+        Text selectLabel = selectedCount > 0
+            ? Text.translatable("pushdozer.config.block_selection_count", selectedCount)
+            : Text.translatable("pushdozer.config.block_selection");
+
         ButtonWidget selectBlocksButton = ButtonWidget.builder(
-            Text.translatable("pushdozer.config.block_selection"),
+            selectLabel,
             btn -> {
                 MinecraftClient client = host.getClient();
                 if (client != null) {
@@ -204,11 +235,38 @@ public class WorkModeSection extends SidebarSection {
                 }
             }
         )
-            .dimensions(x, y, width, SidebarStyle.ROW_HEIGHT)
+            .dimensions(x, currentY, width, SidebarStyle.ROW_HEIGHT)
             .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.block_selection")))
             .build();
         widgets.add(selectBlocksButton);
-        return y + SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+        if (selectedCount == 0) {
+            mutedHintLine = new MutedHintLine(
+                x, currentY, width,
+                Text.translatable("pushdozer.warning.excavate_whitelist_empty"),
+                COLOR_WARNING_TEXT
+            );
+            currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+            ButtonWidget quickFillButton = ButtonWidget.builder(
+                Text.translatable("pushdozer.button.select_common_terrain"),
+                btn -> {
+                    config.getBrush().setBreakableBlockIds(new LinkedHashSet<>(COMMON_TERRAIN_BLOCK_IDS));
+                    PushdozerMod.saveConfig();
+                    host.requestRelayout();
+                    host.showActionBarMessage(Text.translatable(
+                        "pushdozer.message.common_terrain_selected", COMMON_TERRAIN_BLOCK_IDS.size()));
+                }
+            )
+                .dimensions(x, currentY, width, SidebarStyle.ROW_HEIGHT)
+                .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.select_common_terrain")))
+                .build();
+            widgets.add(quickFillButton);
+            currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+        }
+
+        return currentY;
     }
 
     // ==================== 2. Place ====================
@@ -359,6 +417,35 @@ public class WorkModeSection extends SidebarSection {
         widgets.add(strengthSlider);
         currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
 
+        if (currentVariant == PushdozerConfig.SmoothVariant.RAISE
+                || currentVariant == PushdozerConfig.SmoothVariant.LOWER) {
+            float currentBlend = MathHelper.clamp(config.getDirectionalSmoothBlend(), 0.0f, 1.0f);
+            SliderWidget blendSlider = new SliderWidget(
+                x, currentY, width, SidebarStyle.ROW_HEIGHT,
+                Text.translatable("pushdozer.config.directional_blend", formatPercent(currentBlend)),
+                currentBlend
+            ) {
+                @Override
+                protected void updateMessage() {
+                    setMessage(Text.translatable("pushdozer.config.directional_blend", formatPercent((float) this.value)));
+                }
+
+                @Override
+                protected void applyValue() {
+                    config.setDirectionalSmoothBlend((float) this.value);
+                }
+            };
+            blendSlider.setTooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.directional_blend")));
+            widgets.add(blendSlider);
+            currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+        }
+
+        currentY = addResetButton(x, currentY, width, () -> {
+            config.setSmoothVariant(PushdozerConfig.SmoothVariant.ADAPTIVE);
+            config.setSmoothStrength(0.5f);
+            config.setDirectionalSmoothBlend(0.65f);
+        });
+
         return currentY;
     }
 
@@ -393,19 +480,19 @@ public class WorkModeSection extends SidebarSection {
     private int layoutSurfaceRoughen(int x, int y, int width) {
         int currentY = y;
 
-        // Roughness strength
+        // Roughness strength (unified % display: 10%–200% for 0.1–2.0)
         float minStrength = 0.1f;
         float maxStrength = 2.0f;
         float currentStrength = MathHelper.clamp(config.getRoughnessStrength(), minStrength, maxStrength);
         SliderWidget strengthSlider = new SliderWidget(
             x, currentY, width, SidebarStyle.ROW_HEIGHT,
-            Text.translatable("pushdozer.config.roughness_strength", String.format("%.2f", currentStrength)),
+            Text.translatable("pushdozer.config.roughness_strength", formatPercent(currentStrength)),
             (currentStrength - minStrength) / (maxStrength - minStrength)
         ) {
             @Override
             protected void updateMessage() {
                 float v = (float) (this.value * (maxStrength - minStrength) + minStrength);
-                setMessage(Text.translatable("pushdozer.config.roughness_strength", String.format("%.2f", v)));
+                setMessage(Text.translatable("pushdozer.config.roughness_strength", formatPercent(v)));
             }
 
             @Override
@@ -418,16 +505,16 @@ public class WorkModeSection extends SidebarSection {
         widgets.add(strengthSlider);
         currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
 
-        // Smoothing intensity
+        // Smoothing intensity (unified % display: 0%–100%)
         float currentSmoothing = MathHelper.clamp(config.getSmoothingIntensity(), 0.0f, 1.0f);
         SliderWidget smoothingSlider = new SliderWidget(
             x, currentY, width, SidebarStyle.ROW_HEIGHT,
-            Text.translatable("pushdozer.config.smoothing_intensity", String.format("%.2f", currentSmoothing)),
+            Text.translatable("pushdozer.config.smoothing_intensity", formatPercent(currentSmoothing)),
             currentSmoothing
         ) {
             @Override
             protected void updateMessage() {
-                setMessage(Text.translatable("pushdozer.config.smoothing_intensity", String.format("%.2f", (float) this.value)));
+                setMessage(Text.translatable("pushdozer.config.smoothing_intensity", formatPercent((float) this.value)));
             }
 
             @Override
@@ -454,6 +541,23 @@ public class WorkModeSection extends SidebarSection {
         widgets.add(autoScaleButton);
         currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
 
+        // Visible & re-rollable noise seed
+        ButtonWidget seedButton = ButtonWidget.builder(
+            Text.translatable("pushdozer.config.noise_seed", formatShortSeed(config.getNoiseSeed())),
+            btn -> {
+                long nextSeed = ThreadLocalRandom.current().nextLong();
+                config.setNoiseSeed(nextSeed);
+                PushdozerMod.saveConfig();
+                btn.setMessage(Text.translatable("pushdozer.config.noise_seed", formatShortSeed(nextSeed)));
+                host.showActionBarMessage(Text.translatable("pushdozer.message.noise_seed_rerolled", formatShortSeed(nextSeed)));
+            }
+        )
+            .dimensions(x, currentY, width, SidebarStyle.ROW_HEIGHT)
+            .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.noise_seed")))
+            .build();
+        widgets.add(seedButton);
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
         // Advanced noise parameters (only when auto-scale is off)
         if (!config.isNoiseAutoScale()) {
             float fMin = 0.01f;
@@ -461,13 +565,13 @@ public class WorkModeSection extends SidebarSection {
             float currentFreq = MathHelper.clamp(config.getNoiseFrequency(), fMin, fMax);
             SliderWidget freqSlider = new SliderWidget(
                 x, currentY, width, SidebarStyle.ROW_HEIGHT,
-                Text.translatable("pushdozer.config.noise_frequency", String.format("%.3f", currentFreq)),
+                formatFrequencyLabel(currentFreq),
                 (currentFreq - fMin) / (fMax - fMin)
             ) {
                 @Override
                 protected void updateMessage() {
                     float v = (float) (this.value * (fMax - fMin) + fMin);
-                    setMessage(Text.translatable("pushdozer.config.noise_frequency", String.format("%.3f", v)));
+                    setMessage(formatFrequencyLabel(v));
                 }
 
                 @Override
@@ -485,13 +589,13 @@ public class WorkModeSection extends SidebarSection {
             float currentPer = MathHelper.clamp(config.getNoisePersistence(), pMin, pMax);
             SliderWidget perSlider = new SliderWidget(
                 x, currentY, width, SidebarStyle.ROW_HEIGHT,
-                Text.translatable("pushdozer.config.noise_persistence", String.format("%.2f", currentPer)),
+                Text.translatable("pushdozer.config.noise_persistence", formatPercent(currentPer)),
                 (currentPer - pMin) / (pMax - pMin)
             ) {
                 @Override
                 protected void updateMessage() {
                     float v = (float) (this.value * (pMax - pMin) + pMin);
-                    setMessage(Text.translatable("pushdozer.config.noise_persistence", String.format("%.2f", v)));
+                    setMessage(Text.translatable("pushdozer.config.noise_persistence", formatPercent(v)));
                 }
 
                 @Override
@@ -530,24 +634,14 @@ public class WorkModeSection extends SidebarSection {
         }
 
         // Reset button
-        ButtonWidget resetButton = ButtonWidget.builder(
-            Text.translatable("pushdozer.button.reset"),
-            btn -> {
-                config.setRoughnessStrength(0.5f);
-                config.setSmoothingIntensity(0.5f);
-                config.setNoiseAutoScale(true);
-                config.setNoiseFrequency(0.02f);
-                config.setNoisePersistence(0.5f);
-                config.setNoiseOctaves(4);
-                PushdozerMod.saveConfig();
-                host.requestRelayout();
-            }
-        )
-            .dimensions(x, currentY, width, SidebarStyle.ROW_HEIGHT)
-            .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.reset")))
-            .build();
-        widgets.add(resetButton);
-        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+        currentY = addResetButton(x, currentY, width, () -> {
+            config.setRoughnessStrength(0.5f);
+            config.setSmoothingIntensity(0.5f);
+            config.setNoiseAutoScale(true);
+            config.setNoiseFrequency(0.02f);
+            config.setNoisePersistence(0.5f);
+            config.setNoiseOctaves(4);
+        });
 
         return currentY;
     }
@@ -645,6 +739,19 @@ public class WorkModeSection extends SidebarSection {
             currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
         }
 
+        // Below-surface conversion depth (previously JSON-only)
+        int currentDepth = MathHelper.clamp(config.getSurfaceConvertMaxBelowSurfaceDepth(), 0, 16);
+        IntSlider depthSlider = new IntSlider(
+            x, currentY, width, SidebarStyle.ROW_HEIGHT,
+            "pushdozer.config.surface_convert_depth",
+            0, 16,
+            currentDepth,
+            config::setSurfaceConvertMaxBelowSurfaceDepth
+        );
+        depthSlider.setTooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.surface_convert_depth")));
+        widgets.add(depthSlider);
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
         // Allow artificial surfaces toggle
         ButtonWidget artificialButton = ButtonWidget.builder(
             onOffLabel("pushdozer.config.convert_artificial_surfaces", config.isConvertArtificialSurfaces()),
@@ -690,6 +797,17 @@ public class WorkModeSection extends SidebarSection {
             widgets.add(normalizeButton);
             currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
         }
+
+        currentY = addResetButton(x, currentY, width, () -> {
+            List<SurfaceConfig.SurfaceConvertBlock> list = config.getSurfaceConvertBlocks();
+            list.clear();
+            list.add(new SurfaceConfig.SurfaceConvertBlock("minecraft:grass_block", 100.0f));
+            config.setSurfaceConvertDistribution(PushdozerConfig.SurfaceConvertDistribution.PATCHY);
+            config.getSurface().setSurfaceConvertSlopeFilter(PushdozerConfig.SlopeFilterMode.ALL);
+            config.getSurface().setSurfaceConvertSlopeAngle(35);
+            config.setSurfaceConvertMaxBelowSurfaceDepth(3);
+            config.setConvertArtificialSurfaces(false);
+        });
 
         return currentY;
     }
@@ -743,7 +861,7 @@ public class WorkModeSection extends SidebarSection {
     // ==================== 6. Bone Meal ====================
 
     private int layoutBoneMeal(int x, int y, int width) {
-        mutedHintLine = new MutedHintLine(x, y, width, Text.translatable("pushdozer.info.bone_meal.no_config"));
+        mutedHintLine = new MutedHintLine(x, y, width, Text.translatable("pushdozer.info.bone_meal.no_config"), SidebarStyle.COLOR_MUTED_TEXT);
         return y + SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
     }
 
@@ -849,6 +967,29 @@ public class WorkModeSection extends SidebarSection {
         clusterSlider.setTooltip(Tooltip.of(Text.translatable("pushdozer.config.cluster_scale.tooltip")));
         widgets.add(clusterSlider);
         currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+        // Respect biomes toggle (previously JSON-only; translation keys already exist)
+        CyclingButtonWidget<Boolean> respectBiomesButton = CyclingButtonWidget.onOffBuilder(config.getPlanting().isRespectBiomes())
+            .build(
+                x, currentY, width, SidebarStyle.ROW_HEIGHT,
+                Text.translatable("pushdozer.config.respect_biomes"),
+                (btn, enabled) -> {
+                    config.getPlanting().setRespectBiomes(enabled);
+                    PushdozerMod.saveConfig();
+                }
+            );
+        respectBiomesButton.setTooltip(Tooltip.of(Text.translatable("pushdozer.config.respect_biomes.tooltip")));
+        widgets.add(respectBiomesButton);
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+        currentY = addResetButton(x, currentY, width, () -> {
+            config.setPlantType(PushdozerConfig.PlantType.TREES);
+            config.setSelectedTree(PushdozerConfig.TreeSpecies.BIOME_ADAPTIVE);
+            config.setSelectedFlowerGroup(PushdozerConfig.FlowerGroup.BIOME_ADAPTIVE);
+            config.setPlantDensity(0.3f);
+            config.setClusterScale(0.05f);
+            config.getPlanting().setRespectBiomes(true);
+        });
 
         return currentY;
     }
@@ -990,6 +1131,14 @@ public class WorkModeSection extends SidebarSection {
         widgets.add(heightBelowCheckbox);
 
         currentY = belowY + SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+        currentY = addResetButton(x, currentY, width, () -> {
+            config.setShorelineType(PushdozerConfig.ShorelineType.ADAPTIVE);
+            config.setShorelineWidth(3);
+            config.setPlantVegetationEnabled(true);
+            config.setVegetationDensity(0.1f);
+            config.setShorelineHeightAboveEnabled(false);
+            config.setShorelineHeightBelowEnabled(false);
+        });
         return currentY;
     }
 
@@ -1112,7 +1261,7 @@ public class WorkModeSection extends SidebarSection {
         }
         currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
 
-        mutedHintLine = new MutedHintLine(x, currentY, width, Text.translatable("pushdozer.info.fluid.surface_hint"));
+        mutedHintLine = new MutedHintLine(x, currentY, width, Text.translatable("pushdozer.info.fluid.surface_hint"), SidebarStyle.COLOR_MUTED_TEXT);
         return currentY + SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
     }
 
@@ -1219,11 +1368,50 @@ public class WorkModeSection extends SidebarSection {
             currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
         }
 
-        mutedHintLine = new MutedHintLine(x, currentY, width, Text.translatable("pushdozer.info.ramp.usage_hint"));
-        return currentY + SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+        mutedHintLine = new MutedHintLine(x, currentY, width, Text.translatable("pushdozer.info.ramp.usage_hint"), SidebarStyle.COLOR_MUTED_TEXT);
+        currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+
+        currentY = addResetButton(x, currentY, width, () -> {
+            ramp.setWidth(5);
+            ramp.setSoftEdge(2);
+            ramp.setClearanceHeight(4);
+            ramp.setSurfaceMode(PushdozerConfig.PlaceMode.ADAPTIVE_BIOME);
+            ramp.setSurfaceBlockId("minecraft:cobblestone");
+        });
+        return currentY;
     }
 
     // ==================== Helpers & Custom Sliders ====================
+
+    private int addResetButton(int x, int y, int width, Runnable resetAction) {
+        ButtonWidget resetButton = ButtonWidget.builder(
+            Text.translatable("pushdozer.button.reset"),
+            btn -> {
+                resetAction.run();
+                PushdozerMod.saveConfig();
+                host.requestRelayout();
+            }
+        )
+            .dimensions(x, y, width, SidebarStyle.ROW_HEIGHT)
+            .tooltip(Tooltip.of(Text.translatable("pushdozer.tooltip.reset")))
+            .build();
+        widgets.add(resetButton);
+        return y + SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
+    }
+
+    public static String formatPercent(float value) {
+        return Math.round(value * 100.0f) + "%";
+    }
+
+    public static String formatShortSeed(long seed) {
+        return String.format("%06X", seed & 0xFFFFFFL);
+    }
+
+    private static Text formatFrequencyLabel(float frequency) {
+        int wavelength = Math.max(1, Math.round(1.0f / Math.max(0.001f, frequency)));
+        return Text.translatable("pushdozer.config.noise_frequency_wavelength",
+            String.format("%.3f", frequency), wavelength);
+    }
 
     private static Text withCheck(boolean selected, Text label) {
         return selected ? Text.literal("☑ ").append(label) : label;
@@ -1236,7 +1424,7 @@ public class WorkModeSection extends SidebarSection {
         return Text.translatable(translationKey, state);
     }
 
-    private record MutedHintLine(int x, int y, int width, Text text) {
+    private record MutedHintLine(int x, int y, int width, Text text, int color) {
     }
 
     private record BlockIconSlot(int x, int y, String blockId) {

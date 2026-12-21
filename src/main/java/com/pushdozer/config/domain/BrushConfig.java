@@ -411,6 +411,10 @@ public class BrushConfig {
         onChange.onConfigChanged();
     }
 
+    public Set<String> getBreakableBlockIds() {
+        return breakableBlockIds;
+    }
+
     public void setBreakableBlockIds(Set<String> blockIds) {
         this.breakableBlockIds = blockIds != null ? new HashSet<>(blockIds) : new HashSet<>();
         onChange.onConfigChanged();

@@ -2,6 +2,7 @@ package com.pushdozer.render;
 
 import com.pushdozer.client.RampAnchorClientState;
 import com.pushdozer.config.PushdozerConfig;
+import com.pushdozer.items.handlers.RampPathHandler;
 import com.pushdozer.util.ExceptionPolicy;
 import com.pushdozer.util.ShapeUtil;
 import net.minecraft.client.render.RenderLayer;
@@ -61,7 +62,7 @@ public final class TargetBlockHighlightRenderer {
                 drawBox(lines, matrix, minX, minY, minZ, maxX, maxY, maxZ, r, g, b, a);
             }
 
-            // Ramp start anchor marker (PD-25) — drawn even when no crosshair target
+            // Ramp start anchor marker (PD-25) & live A -> B guide line
             if (drawRampAnchor) {
                 BlockPos anchor = RampAnchorClientState.getAnchor();
                 float aminX = anchor.getX() - EXPAND;
@@ -71,6 +72,20 @@ public final class TargetBlockHighlightRenderer {
                 float amaxY = anchor.getY() + 1.0f + EXPAND;
                 float amaxZ = anchor.getZ() + 1.0f + EXPAND;
                 drawBox(lines, matrix, aminX, aminY, aminZ, amaxX, amaxY, amaxZ, 0.20f, 1.00f, 0.35f, 0.95f);
+
+                if (targetPos != null && !targetPos.equals(anchor)) {
+                    double horizDist = Math.hypot(targetPos.getX() - anchor.getX(), targetPos.getZ() - anchor.getZ());
+                    boolean tooLong = horizDist > RampPathHandler.MAX_RAMP_LENGTH;
+                    float lr = tooLong ? 1.00f : 1.00f;
+                    float lg = tooLong ? 0.25f : 0.85f;
+                    float lb = tooLong ? 0.25f : 0.25f;
+                    drawLine(
+                        lines, matrix,
+                        anchor.getX() + 0.5f, anchor.getY() + 1.02f, anchor.getZ() + 0.5f,
+                        targetPos.getX() + 0.5f, targetPos.getY() + 1.02f, targetPos.getZ() + 0.5f,
+                        lr, lg, lb, 0.92f
+                    );
+                }
             }
         } catch (RuntimeException e) {
             ExceptionPolicy.rethrowIfProgrammingError(e);

@@ -3,7 +3,9 @@ package com.pushdozer.client;
 import com.pushdozer.PushdozerMod;
 import com.pushdozer.config.PushdozerConfig;
 import com.pushdozer.items.PushdozerItem;
+import com.pushdozer.items.handlers.RampPathHandler;
 import com.pushdozer.ui.sidebar.SidebarStyle;
+import com.pushdozer.util.ShapeUtil;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.MinecraftClient;
@@ -59,7 +61,7 @@ public final class PushdozerHudOverlay {
             return;
         }
 
-        Text line1 = buildModeLine(config);
+        Text line1 = buildModeLine(config, client.player);
         Text line2 = buildBrushLine(config);
         Text line3 = buildStatusLine(config, client.player);
 
@@ -92,7 +94,7 @@ public final class PushdozerHudOverlay {
             || player.getOffHandStack().getItem() instanceof PushdozerItem;
     }
 
-    private static Text buildModeLine(PushdozerConfig config) {
+    private static Text buildModeLine(PushdozerConfig config, PlayerEntity player) {
         PushdozerConfig.WorkMode mode = config.getWorkMode();
         if (mode == null) {
             mode = PushdozerConfig.WorkMode.EXCAVATE;
@@ -110,9 +112,16 @@ public final class PushdozerHudOverlay {
         } else if (mode == PushdozerConfig.WorkMode.RAMP_PATH) {
             line.append(Text.literal(" · W=" + config.getRamp().getWidth()).formatted(Formatting.YELLOW));
             if (RampAnchorClientState.hasAnchor()) {
-                BlockPos a = RampAnchorClientState.getAnchor();
-                line.append(Text.literal(" · A=" + a.getX() + "," + a.getY() + "," + a.getZ())
-                    .formatted(Formatting.GREEN));
+                BlockPos anchor = RampAnchorClientState.getAnchor();
+                BlockPos target = player != null ? ShapeUtil.getRawTargetBlockPos(player, config) : null;
+                RampSlopeMetrics metrics = computeRampSlopeMetrics(anchor, target);
+                if (metrics != null) {
+                    Formatting color = metrics.tooLong() ? Formatting.RED : Formatting.GREEN;
+                    line.append(Text.literal(" · " + formatRampSlopeMetrics(metrics)).formatted(color));
+                } else {
+                    line.append(Text.literal(" · A=" + anchor.getX() + "," + anchor.getY() + "," + anchor.getZ())
+                        .formatted(Formatting.GREEN));
+                }
             } else {
                 line.append(Text.literal(" · ").formatted(Formatting.DARK_GRAY))
                     .append(Text.translatable("pushdozer.hud.ramp_need_start").formatted(Formatting.GRAY));
@@ -122,6 +131,30 @@ public final class PushdozerHudOverlay {
             line.append(Text.literal(" ●").formatted(Formatting.GREEN));
         }
         return line;
+    }
+
+    public record RampSlopeMetrics(double horizontalDistance, int deltaY, double gradePercent, boolean tooLong) {
+    }
+
+    public static RampSlopeMetrics computeRampSlopeMetrics(BlockPos anchor, BlockPos target) {
+        if (anchor == null || target == null) {
+            return null;
+        }
+        double horiz = Math.hypot(target.getX() - anchor.getX(), target.getZ() - anchor.getZ());
+        int dy = target.getY() - anchor.getY();
+        double grade = horiz > 0.01 ? (Math.abs(dy) / horiz) * 100.0 : 0.0;
+        boolean tooLong = horiz > RampPathHandler.MAX_RAMP_LENGTH;
+        return new RampSlopeMetrics(horiz, dy, grade, tooLong);
+    }
+
+    public static String formatRampSlopeMetrics(RampSlopeMetrics m) {
+        int distInt = (int) Math.round(m.horizontalDistance());
+        String dySign = m.deltaY() > 0 ? "+" : "";
+        if (m.tooLong()) {
+            return String.format("L=%d (>%d!) ΔY=%s%d", distInt, RampPathHandler.MAX_RAMP_LENGTH, dySign, m.deltaY());
+        }
+        int gradeInt = (int) Math.round(m.gradePercent());
+        return String.format("L=%d ΔY=%s%d %d%%", distInt, dySign, m.deltaY(), gradeInt);
     }
 
     private static Text buildBrushLine(PushdozerConfig config) {

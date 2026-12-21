@@ -24,6 +24,9 @@ public class HeightSection extends SidebarSection {
     private final SidebarHost host;
     private final PushdozerConfig config;
     private ButtonWidget triggerButton;
+    private int semanticHintX;
+    private int semanticHintY;
+    private int semanticHintWidth;
 
     public HeightSection(SidebarHost host, PushdozerConfig config) {
         this.host = host;
@@ -95,6 +98,12 @@ public class HeightSection extends SidebarSection {
             currentY += SidebarStyle.ROW_HEIGHT + SidebarStyle.ROW_GAP;
         }
 
+        // Dynamic per-mode height semantics hint line (rendered live in renderAfterWidgets)
+        this.semanticHintX = contentX;
+        this.semanticHintY = currentY;
+        this.semanticHintWidth = contentWidth;
+        currentY += 12 + SidebarStyle.ROW_GAP;
+
         return currentY - SidebarStyle.ROW_GAP;
     }
 
@@ -128,6 +137,72 @@ public class HeightSection extends SidebarSection {
                 open
             );
         }
+        if (textRenderer != null && semanticHintWidth > 0) {
+            Text hint = buildModeSemanticHint(config);
+            int color = isHeightActiveForCurrentMode(config) ? SidebarStyle.COLOR_SECTION_TITLE : SidebarStyle.COLOR_MUTED_TEXT;
+            String trimmed = textRenderer.trimToWidth(hint.getString(), semanticHintWidth);
+            context.drawText(textRenderer, trimmed, semanticHintX, semanticHintY + 2, color, false);
+        }
+    }
+
+    static boolean isHeightActiveForCurrentMode(PushdozerConfig config) {
+        if (config == null) {
+            return false;
+        }
+        PushdozerConfig.WorkMode mode = config.getWorkMode();
+        if (mode == null) {
+            return false;
+        }
+        return switch (mode) {
+            case EXCAVATE, PLACE, SHORELINE_PROCESS -> true;
+            case FLUID_FILL -> config.getFluid().getOperation() == PushdozerConfig.FluidOperation.FILL;
+            default -> false;
+        };
+    }
+
+    static Text buildModeSemanticHint(PushdozerConfig config) {
+        PushdozerConfig.WorkMode mode = config.getWorkMode();
+        if (mode == null) {
+            mode = PushdozerConfig.WorkMode.EXCAVATE;
+        }
+        PushdozerConfig.HeightMode hm = config.getEffectiveHeightMode();
+        int lockedY = config.getLockedHeight();
+
+        return switch (mode) {
+            case EXCAVATE -> switch (hm) {
+                case NO_LIMIT -> Text.translatable("pushdozer.height.semantic.unlimited");
+                case FOLLOW_PLAYER -> Text.translatable("pushdozer.height.semantic.excavate_follow");
+                case LOCKED_ONCE, CUSTOM -> Text.translatable("pushdozer.height.semantic.excavate_fixed", lockedY + 1);
+            };
+            case PLACE -> switch (hm) {
+                case NO_LIMIT -> Text.translatable("pushdozer.height.semantic.unlimited");
+                case FOLLOW_PLAYER -> Text.translatable("pushdozer.height.semantic.place_follow");
+                case LOCKED_ONCE, CUSTOM -> Text.translatable("pushdozer.height.semantic.place_fixed", lockedY);
+            };
+            case FLUID_FILL -> {
+                if (config.getFluid().getOperation() == PushdozerConfig.FluidOperation.DRAIN) {
+                    yield Text.translatable("pushdozer.height.semantic.fluid_drain");
+                }
+                yield switch (hm) {
+                    case NO_LIMIT -> Text.translatable("pushdozer.height.semantic.fluid_fill_aim");
+                    case FOLLOW_PLAYER -> Text.translatable("pushdozer.height.semantic.fluid_fill_follow");
+                    case LOCKED_ONCE, CUSTOM -> Text.translatable("pushdozer.height.semantic.fluid_fill_fixed", lockedY);
+                };
+            }
+            case SHORELINE_PROCESS -> {
+                if (hm == PushdozerConfig.HeightMode.NO_LIMIT) {
+                    yield Text.translatable("pushdozer.height.semantic.shoreline_need_ref");
+                }
+                if (config.isShorelineHeightAboveEnabled()) {
+                    yield Text.translatable("pushdozer.height.semantic.shoreline_above");
+                }
+                if (config.isShorelineHeightBelowEnabled()) {
+                    yield Text.translatable("pushdozer.height.semantic.shoreline_below");
+                }
+                yield Text.translatable("pushdozer.height.semantic.shoreline_none");
+            }
+            default -> Text.translatable("pushdozer.height.semantic.unused");
+        };
     }
 
     private PushdozerConfig.HeightMode getEffectiveHeightMode() {
