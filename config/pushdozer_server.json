@@ -1,0 +1,9 @@
+{
+  "maxBrushRadius": 64,
+  "minPermissionLevel": 0,
+  "requireCreativeMode": false,
+  "operationCooldownMs": 0,
+  "whitelistEnabled": false,
+  "allowedPlayers": [],
+  "disabledWorkModes": []
+}
