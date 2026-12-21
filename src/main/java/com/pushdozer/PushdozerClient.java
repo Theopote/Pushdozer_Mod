@@ -79,7 +79,10 @@ public class PushdozerClient implements ClientModInitializer {
 
         BlockPos basePos = ShapeUtil.getTargetBlockPos(player, config);
         GeometryShape shape = ShapeUtil.createShape(player, config, basePos);
-        boolean renderBrush = shape != null && config.getDisplayMode() != null && config.getDisplayMode() != PushdozerConfig.DisplayMode.NONE;
+        boolean renderBrush = shape != null
+            && config.getWorkMode() != PushdozerConfig.WorkMode.RAMP_PATH
+            && config.getDisplayMode() != null
+            && config.getDisplayMode() != PushdozerConfig.DisplayMode.NONE;
         boolean renderElevation = renderBrush && ElevationPlaneRenderer.shouldRender(config);
 
         MatrixStack matrices = context.matrices();

@@ -88,10 +88,11 @@ public class RampPathHandler implements TerrainToolHandler {
 
         UUID playerId = player.getUuid();
         long now = System.currentTimeMillis();
-        Long last = lastUseMs.put(playerId, now);
+        Long last = lastUseMs.get(playerId);
         if (last != null && now - last < RAMP_USE_DEBOUNCE_MS) {
             return;
         }
+        lastUseMs.put(playerId, now);
 
         if (player.isSneaking()) {
             clearAnchorAndNotify(player);
@@ -171,7 +172,7 @@ public class RampPathHandler implements TerrainToolHandler {
                     break;
                 }
                 BlockState current = serverWorld.getBlockState(p);
-                if (BlockSafetyPolicy.isProtectedFromBreak(current)) {
+                if (BlockSafetyPolicy.isProtectedFromOverwrite(current)) {
                     if (y == targetY) {
                         break;
                     }

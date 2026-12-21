@@ -1,6 +1,8 @@
 package com.pushdozer.items.handlers;
 
 import com.pushdozer.PushdozerTestBase;
+import com.pushdozer.util.BlockSafetyPolicy;
+import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.Test;
 
@@ -77,5 +79,13 @@ class RampPathHandlerTest extends PushdozerTestBase {
 
         assertFalse(anyCoreBeforeStart, "Core ramp should not protrude behind start point");
         assertFalse(anyCoreAfterEnd, "Core ramp should not protrude past end point");
+    }
+
+    @Test
+    void rampPlacementOverwritePolicyAllowsAirButProtectsBedrockAndChests() {
+        assertFalse(BlockSafetyPolicy.isProtectedFromOverwrite(Blocks.AIR.getDefaultState()),
+            "Ramp fill must be allowed to place surface and subsurface blocks into air");
+        assertTrue(BlockSafetyPolicy.isProtectedFromOverwrite(Blocks.BEDROCK.getDefaultState()));
+        assertTrue(BlockSafetyPolicy.isProtectedFromOverwrite(Blocks.CHEST.getDefaultState()));
     }
 }
