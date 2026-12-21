@@ -6,6 +6,8 @@ import com.pushdozer.items.handlers.RampPathHandler;
 import com.pushdozer.items.handlers.TerrainToolHandler;
 import com.pushdozer.services.ConfigService;
 import com.pushdozer.services.UndoRedoService;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.block.BlockState;
@@ -37,6 +39,7 @@ public class NetworkManager {
         
         // 注册玩家连接事件
         registerConnectionEvents();
+        registerLifecycleEvents();
         
         LOGGER.info("Pushdozer服务器端网络包注册完成");
     }
@@ -132,6 +135,14 @@ public class NetworkManager {
                 rampPathHandler.clearAnchor(handler.player.getUuid());
             }
         });
+    }
+
+    /** PD-09: drop undo on world unload / server stop so leftover stacks cannot cross sessions. */
+    private static void registerLifecycleEvents() {
+        ServerWorldEvents.UNLOAD.register((server, world) ->
+            UndoRedoService.getInstance().clearWorld(world.getRegistryKey()));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server ->
+            UndoRedoService.getInstance().clearAll());
     }
     
     /**

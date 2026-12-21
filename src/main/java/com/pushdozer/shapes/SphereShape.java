@@ -122,7 +122,8 @@ public class SphereShape implements GeometryShape {
         for (int x = -xRadius; x <= xRadius; x++) {
             for (int z = -xRadius; z <= xRadius; z++) {
                 BlockPos pos = new BlockPos(basePos.getX() + x, y, basePos.getZ() + z);
-                if (isInside(pos)) {
+                // Honor basePos (not only stored center) so layer queries stay consistent (PD-46).
+                if (isWithinBounds(pos, basePos)) {
                     blocks.add(pos);
                 }
             }

@@ -3,6 +3,7 @@ package com.pushdozer.services;
 import com.pushdozer.operations.UndoAction;
 import com.pushdozer.operations.UndoRedoManager;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.registry.RegistryKey;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.world.World;
@@ -51,6 +52,14 @@ public class UndoRedoService {
 
     public void clearPlayer(java.util.UUID playerId) {
         undoRedoManager.clearPlayer(playerId);
+    }
+
+    public void clearWorld(RegistryKey<World> worldKey) {
+        undoRedoManager.clearWorld(worldKey);
+    }
+
+    public void clearAll() {
+        undoRedoManager.clearAll();
     }
 
     /**

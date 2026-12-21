@@ -36,6 +36,8 @@ public class BatchedNetworkManager {
     private final Map<ServerWorld, BatchedOperation> pendingOperations;
     private final AtomicLong batchSequence = new AtomicLong();
 
+    private static boolean lifecycleRegistered;
+
     private BatchedNetworkManager() {
         this.scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "Pushdozer-Network-Batch");
@@ -43,12 +45,21 @@ public class BatchedNetworkManager {
             return t;
         });
         this.pendingOperations = new ConcurrentHashMap<>();
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> shutdown());
     }
 
-    public static BatchedNetworkManager getInstance() {
+    public static synchronized BatchedNetworkManager getInstance() {
+        // PD-35: recreate after shutdown so a reused JVM dedicated-server process stays usable.
         if (instance == null || instance.scheduler.isShutdown()) {
             instance = new BatchedNetworkManager();
+            if (!lifecycleRegistered) {
+                ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+                    BatchedNetworkManager current = instance;
+                    if (current != null) {
+                        current.shutdown();
+                    }
+                });
+                lifecycleRegistered = true;
+            }
         }
         return instance;
     }
@@ -187,6 +198,9 @@ public class BatchedNetworkManager {
         });
         pendingOperations.clear();
         scheduler.shutdownNow();
+        if (instance == this) {
+            instance = null;
+        }
     }
 
     private static class BatchedOperation {

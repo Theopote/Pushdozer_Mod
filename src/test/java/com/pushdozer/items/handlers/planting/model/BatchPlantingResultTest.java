@@ -29,4 +29,18 @@ class BatchPlantingResultTest extends PushdozerTestBase {
         assertEquals(0, pairs.get(0)[0]);
         assertEquals(1, pairs.get(0)[1]);
     }
+
+    @Test
+    void collapseDuplicatesForUndo_keepsFirstOriginalAndLastApplied() {
+        BatchPlantingResult result = new BatchPlantingResult();
+        BlockPos pos = new BlockPos(2, 64, 2);
+        result.addSimplePlant(pos, Blocks.AIR.getDefaultState(), Blocks.SHORT_GRASS.getDefaultState());
+        result.addTreeBlock(pos, Blocks.SHORT_GRASS.getDefaultState(), Blocks.OAK_LOG.getDefaultState());
+
+        result.collapseDuplicatesForUndo();
+
+        assertEquals(1, result.getAllPositions().size());
+        assertEquals(Blocks.AIR.getDefaultState(), result.getAllOriginalStates().getFirst());
+        assertEquals(Blocks.OAK_LOG.getDefaultState(), result.getAllNewStates().getFirst());
+    }
 }

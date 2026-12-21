@@ -116,6 +116,7 @@ public class BatchPlantHandler implements TerrainToolHandler {
 
         Runnable pushUndo = () -> {
             if (!result.isEmpty()) {
+                result.collapseDuplicatesForUndo();
                 UndoAction undoAction = new UndoAction(
                     UndoAction.ActionType.BATCH_PLANT,
                     serverWorld.getRegistryKey(),

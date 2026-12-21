@@ -161,9 +161,11 @@ public class OctahedronShape implements GeometryShape {
     }
 
     private double manhattanVecDistance(Vec3d pos, BlockPos reference) {
-        return Math.abs(pos.x - reference.getX())
-            + Math.abs(pos.y - reference.getY())
-            + Math.abs(pos.z - reference.getZ());
+        // Compare against block centers; integer BlockPos corners biased membership by ~0.5/axis (PD-46).
+        Vec3d center = Vec3d.ofCenter(reference);
+        return Math.abs(pos.x - center.x)
+            + Math.abs(pos.y - center.y)
+            + Math.abs(pos.z - center.z);
     }
 
     private boolean isInsideAtBlock(BlockPos pos, BlockPos basePos) {

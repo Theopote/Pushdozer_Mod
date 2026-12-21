@@ -8,6 +8,7 @@ import net.minecraft.state.property.Properties;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -22,13 +23,17 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class BlockOperationTest extends PushdozerTestBase {
+
+    @AfterEach
+    void clearScheduler() {
+        MainThreadScheduler.clearForTest();
+    }
 
     @Test
     void batchSetBlockStates_rejectsMismatchedListsAndStillCompletes() {
@@ -88,11 +93,7 @@ class BlockOperationTest extends PushdozerTestBase {
         when(world.isChunkLoaded(anyLong())).thenReturn(true);
         when(world.getBlockState(any())).thenReturn(Blocks.DIRT.getDefaultState());
         when(world.setBlockState(any(), any(), anyInt())).thenReturn(true);
-        doAnswer(invocation -> {
-            Runnable task = invocation.getArgument(0);
-            task.run();
-            return null;
-        }).when(server).execute(any());
+        MainThreadScheduler.clearForTest();
 
         AtomicBoolean completed = new AtomicBoolean(false);
         boolean sync = BlockOperation.batchSetBlockStates(
@@ -100,6 +101,10 @@ class BlockOperationTest extends PushdozerTestBase {
         );
 
         assertFalse(sync);
+        int guards = 0;
+        while (!completed.get() && MainThreadScheduler.pendingCountForTest() > 0 && guards++ < 64) {
+            MainThreadScheduler.drainQueuedTasks();
+        }
         assertTrue(completed.get());
         verify(world, times(totalBlocks)).setBlockState(any(), any(), anyInt());
     }

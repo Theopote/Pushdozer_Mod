@@ -54,6 +54,11 @@ public final class BatchPlantingResult {
         return allNewStates;
     }
 
+    /** Collapse duplicate positions before building an undo action (PD-47). */
+    public void collapseDuplicatesForUndo() {
+        AppliedChangeResult.collapseInto(allPositions, allOriginalStates, allNewStates);
+    }
+
     public boolean hasSimplePlants() {
         return !simplePlantPositions.isEmpty();
     }

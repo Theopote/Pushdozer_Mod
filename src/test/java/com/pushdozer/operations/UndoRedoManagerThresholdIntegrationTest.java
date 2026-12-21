@@ -22,7 +22,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -33,6 +32,7 @@ class UndoRedoManagerThresholdIntegrationTest extends PushdozerTestBase {
     @AfterEach
     void resetScheduler() {
         scheduler.resetForTests();
+        MainThreadScheduler.clearForTest();
     }
 
     private static class CountingManager extends UndoRedoManager {
@@ -78,11 +78,7 @@ class UndoRedoManagerThresholdIntegrationTest extends PushdozerTestBase {
         MinecraftServer server = mock(MinecraftServer.class);
         ServerWorld world = mockServerWorld(server);
 
-        doAnswer(invocation -> {
-            Runnable r = invocation.getArgument(0);
-            r.run();
-            return null;
-        }).when(server).execute(any(Runnable.class));
+        MainThreadScheduler.clearForTest();
 
         ServerPlayerEntity player = mock(ServerPlayerEntity.class);
         when(player.getUuid()).thenReturn(UUID.randomUUID());
@@ -90,6 +86,10 @@ class UndoRedoManagerThresholdIntegrationTest extends PushdozerTestBase {
 
         AtomicBoolean finished = new AtomicBoolean(false);
         manager.executeUndoRedoAction(actionOfSize(4095), player, world, true, ok -> finished.set(true));
+        int guards = 0;
+        while (!finished.get() && MainThreadScheduler.pendingCountForTest() > 0 && guards++ < 64) {
+            MainThreadScheduler.drainQueuedTasks();
+        }
 
         assertTrue(finished.get());
         assertEquals(1, manager.blockUpdateSyncCalls.get());
@@ -101,11 +101,7 @@ class UndoRedoManagerThresholdIntegrationTest extends PushdozerTestBase {
         MinecraftServer server = mock(MinecraftServer.class);
         ServerWorld world = mockServerWorld(server);
 
-        doAnswer(invocation -> {
-            Runnable r = invocation.getArgument(0);
-            r.run();
-            return null;
-        }).when(server).execute(any(Runnable.class));
+        MainThreadScheduler.clearForTest();
 
         ServerPlayerEntity player = mock(ServerPlayerEntity.class);
         when(player.getUuid()).thenReturn(UUID.randomUUID());
@@ -113,6 +109,10 @@ class UndoRedoManagerThresholdIntegrationTest extends PushdozerTestBase {
 
         AtomicBoolean finished = new AtomicBoolean(false);
         manager.executeUndoRedoAction(actionOfSize(4096), player, world, true, ok -> finished.set(true));
+        int guards = 0;
+        while (!finished.get() && MainThreadScheduler.pendingCountForTest() > 0 && guards++ < 64) {
+            MainThreadScheduler.drainQueuedTasks();
+        }
 
         assertTrue(finished.get());
         assertEquals(1, manager.blockUpdateSyncCalls.get());

@@ -28,4 +28,13 @@ class BlockSafetyPolicyTest extends PushdozerTestBase {
         assertTrue(BlockSafetyPolicy.isProtectedFromBreak(Blocks.BEDROCK.getDefaultState()));
         assertFalse(BlockSafetyPolicy.isProtectedFromBreak(Blocks.STONE.getDefaultState()));
     }
+
+    @Test
+    void protectsBlockEntitiesFromPlacementOverwrite() {
+        assertTrue(BlockSafetyPolicy.isProtectedFromOverwrite(Blocks.CHEST.getDefaultState()));
+        assertTrue(BlockSafetyPolicy.isProtectedFromOverwrite(Blocks.OAK_SIGN.getDefaultState()));
+        assertTrue(BlockSafetyPolicy.isProtectedFromOverwrite(Blocks.BEDROCK.getDefaultState()));
+        assertFalse(BlockSafetyPolicy.isProtectedFromOverwrite(Blocks.SHORT_GRASS.getDefaultState()));
+        assertFalse(BlockSafetyPolicy.isProtectedFromOverwrite(Blocks.AIR.getDefaultState()));
+    }
 }

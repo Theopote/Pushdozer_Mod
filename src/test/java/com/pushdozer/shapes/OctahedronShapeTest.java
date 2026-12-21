@@ -50,8 +50,9 @@ class OctahedronShapeTest extends PushdozerTestBase {
     void isInsideVec3dNoTruncation() {
         OctahedronShape shape = new OctahedronShape(5, BlockPos.ORIGIN);
 
-        Vec3d justOutside = new Vec3d(5.9, 0, 0);
-        Vec3d onBoundary = new Vec3d(5.0, 0, 0);
+        // Continuous membership is measured from block centers (PD-46), matching discrete blocks.
+        Vec3d justOutside = Vec3d.ofCenter(new BlockPos(6, 0, 0));
+        Vec3d onBoundary = Vec3d.ofCenter(new BlockPos(5, 0, 0));
 
         assertFalse(shape.isInside(justOutside));
         assertTrue(shape.isInside(onBoundary));

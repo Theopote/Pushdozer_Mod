@@ -66,6 +66,68 @@ class UndoRedoManagerLifecycleTest extends PushdozerTestBase {
         assertEquals(1, manager.getUndoStackSize(player));
     }
 
+    @Test
+    void clearPlayer_removesStacksAndStroke() {
+        UndoRedoManager manager = new UndoRedoManager();
+        UUID playerId = UUID.randomUUID();
+        ServerPlayerEntity player = mock(ServerPlayerEntity.class);
+        when(player.getUuid()).thenReturn(playerId);
+        when(player.getName()).thenReturn(net.minecraft.text.Text.literal("test"));
+        ServerWorld overworld = mock(ServerWorld.class);
+        when(overworld.getRegistryKey()).thenReturn(World.OVERWORLD);
+        when(player.getEntityWorld()).thenReturn(overworld);
+
+        manager.beginStroke(player);
+        manager.pushUndoAction(player, sampleAction(World.OVERWORLD, 1));
+        assertEquals(1, manager.getUndoStackSize(player));
+
+        manager.clearPlayer(playerId);
+
+        assertEquals(0, manager.getUndoStackSize(player));
+    }
+
+    @Test
+    void clearWorld_onlyRemovesThatDimension() {
+        UndoRedoManager manager = new UndoRedoManager();
+        UUID playerId = UUID.randomUUID();
+        ServerPlayerEntity player = mock(ServerPlayerEntity.class);
+        when(player.getUuid()).thenReturn(playerId);
+        when(player.getName()).thenReturn(net.minecraft.text.Text.literal("test"));
+
+        manager.pushUndoAction(player, sampleAction(World.OVERWORLD, 1));
+        manager.pushUndoAction(player, sampleAction(World.NETHER, 2));
+
+        manager.clearWorld(World.NETHER);
+
+        ServerWorld overworld = mock(ServerWorld.class);
+        when(overworld.getRegistryKey()).thenReturn(World.OVERWORLD);
+        when(player.getEntityWorld()).thenReturn(overworld);
+        assertEquals(1, manager.getUndoStackSize(player));
+
+        ServerWorld nether = mock(ServerWorld.class);
+        when(nether.getRegistryKey()).thenReturn(World.NETHER);
+        when(player.getEntityWorld()).thenReturn(nether);
+        assertEquals(0, manager.getUndoStackSize(player));
+    }
+
+    @Test
+    void clearAll_emptiesEveryStack() {
+        UndoRedoManager manager = new UndoRedoManager();
+        UUID playerId = UUID.randomUUID();
+        ServerPlayerEntity player = mock(ServerPlayerEntity.class);
+        when(player.getUuid()).thenReturn(playerId);
+        when(player.getName()).thenReturn(net.minecraft.text.Text.literal("test"));
+        ServerWorld overworld = mock(ServerWorld.class);
+        when(overworld.getRegistryKey()).thenReturn(World.OVERWORLD);
+        when(player.getEntityWorld()).thenReturn(overworld);
+
+        manager.pushUndoAction(player, sampleAction(World.OVERWORLD, 1));
+        manager.pushUndoAction(player, sampleAction(World.NETHER, 2));
+        manager.clearAll();
+
+        assertEquals(0, manager.getUndoStackSize(player));
+    }
+
     private static UndoAction sampleAction(net.minecraft.registry.RegistryKey<World> worldKey, int seed) {
         BlockState state = mock(BlockState.class);
         return new UndoAction(

@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -31,6 +30,7 @@ class BlockOperationSchedulerIntegrationTest extends PushdozerTestBase {
     @AfterEach
     void resetScheduler() {
         scheduler.resetForTests();
+        MainThreadScheduler.clearForTest();
     }
 
     @Test
@@ -46,11 +46,7 @@ class BlockOperationSchedulerIntegrationTest extends PushdozerTestBase {
         when(world.getLightingProvider()).thenReturn(mock(LightingProvider.class));
         when(world.getBlockState(any())).thenReturn(Blocks.STONE.getDefaultState());
 
-        List<Runnable> pendingTasks = new ArrayList<>();
-        doAnswer(invocation -> {
-            pendingTasks.add(invocation.getArgument(0));
-            return null;
-        }).when(server).execute(any(Runnable.class));
+        MainThreadScheduler.clearForTest();
 
         List<BlockPos> positions = new ArrayList<>(1500);
         List<net.minecraft.block.BlockState> states = new ArrayList<>(1500);
@@ -63,10 +59,9 @@ class BlockOperationSchedulerIntegrationTest extends PushdozerTestBase {
         assertTrue(BlockOperation.applyTerrainChanges(world, positions, states, () -> firstCompleted.set(true)));
         assertFalse(BlockOperation.applyTerrainChanges(world, positions, states, () -> {}));
 
-        while (!firstCompleted.get() && !pendingTasks.isEmpty()) {
-            List<Runnable> batch = new ArrayList<>(pendingTasks);
-            pendingTasks.clear();
-            batch.forEach(Runnable::run);
+        int guards = 0;
+        while (!firstCompleted.get() && MainThreadScheduler.pendingCountForTest() > 0 && guards++ < 64) {
+            MainThreadScheduler.drainQueuedTasks();
         }
         assertTrue(firstCompleted.get());
     }

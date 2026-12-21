@@ -84,16 +84,23 @@ public class ConeShape implements GeometryShape {
 
         int layerIndex = y - minY;
         double radiusSquared = layerRadiusSquared[layerIndex];
+        Vec3d worldCenter = resolveWorldCenter(basePos);
+        int axisX = (int) Math.floor(worldCenter.x);
+        int axisZ = (int) Math.floor(worldCenter.z);
         if (radiusSquared <= 0) {
-            positions.add(new BlockPos(basePos.getX(), y, basePos.getZ()));
+            BlockPos tip = new BlockPos(axisX, y, axisZ);
+            if (isWithinBounds(tip, basePos)) {
+                positions.add(tip);
+            }
             return positions;
         }
 
         int scanRadius = (int) Math.ceil(Math.sqrt(radiusSquared));
-        for (int x = basePos.getX() - scanRadius; x <= basePos.getX() + scanRadius; x++) {
-            for (int z = basePos.getZ() - scanRadius; z <= basePos.getZ() + scanRadius; z++) {
+        for (int x = axisX - scanRadius; x <= axisX + scanRadius; x++) {
+            for (int z = axisZ - scanRadius; z <= axisZ + scanRadius; z++) {
                 BlockPos pos = new BlockPos(x, y, z);
-                if (isInside(pos)) {
+                // Honor basePos for layer membership (PD-46).
+                if (isWithinBounds(pos, basePos)) {
                     positions.add(pos);
                 }
             }

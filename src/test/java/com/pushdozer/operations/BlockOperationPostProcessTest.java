@@ -17,7 +17,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.atLeast;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -53,14 +52,11 @@ class BlockOperationPostProcessTest extends PushdozerTestBase {
         verify(world, atLeast(positions.size())).updateComparators(any(BlockPos.class), any());
     }
 
-    private static ServerWorld mockWorldWithImmediateScheduling() {
+    private static ServerWorld mockWorldForDeferredPostProcess() {
+        MainThreadScheduler.clearForTest();
         ServerWorld world = mock(ServerWorld.class);
         MinecraftServer server = mock(MinecraftServer.class);
         when(world.getServer()).thenReturn(server);
-        doAnswer(invocation -> {
-            invocation.getArgument(0, Runnable.class).run();
-            return null;
-        }).when(server).execute(any(Runnable.class));
         when(world.isChunkLoaded(anyLong())).thenReturn(true);
         when(world.getBottomY()).thenReturn(-64);
         when(world.getHeight()).thenReturn(384);
@@ -68,9 +64,16 @@ class BlockOperationPostProcessTest extends PushdozerTestBase {
         return world;
     }
 
+    private static void drainPostProcess() {
+        int guards = 0;
+        while (MainThreadScheduler.pendingCountForTest() > 0 && guards++ < 256) {
+            MainThreadScheduler.drainQueuedTasks();
+        }
+    }
+
     @Test
     void postProcessBlockChanges_largeOperation_relightsEveryChangedBlock() {
-        ServerWorld world = mockWorldWithImmediateScheduling();
+        ServerWorld world = mockWorldForDeferredPostProcess();
         LightingProvider lighting = mock(LightingProvider.class);
         when(world.getLightingProvider()).thenReturn(lighting);
 
@@ -84,6 +87,7 @@ class BlockOperationPostProcessTest extends PushdozerTestBase {
         }
 
         BlockOperation.postProcessBlockChanges(world, positions, states);
+        drainPostProcess();
 
         verify(lighting, times(BlockOperation.LARGE_POST_PROCESS_THRESHOLD)).checkBlock(any(BlockPos.class));
         verify(world, atLeast(1)).updateNeighbors(any(BlockPos.class), any());
@@ -91,7 +95,7 @@ class BlockOperationPostProcessTest extends PushdozerTestBase {
 
     @Test
     void postProcessBlockChanges_largeOperation_checksUndergroundChangesNotOnlyColumnTop() {
-        ServerWorld world = mockWorldWithImmediateScheduling();
+        ServerWorld world = mockWorldForDeferredPostProcess();
         LightingProvider lighting = mock(LightingProvider.class);
         when(world.getLightingProvider()).thenReturn(lighting);
 
@@ -105,6 +109,7 @@ class BlockOperationPostProcessTest extends PushdozerTestBase {
         }
 
         BlockOperation.postProcessBlockChanges(world, positions, states);
+        drainPostProcess();
 
         ArgumentCaptor<BlockPos> posCaptor = ArgumentCaptor.forClass(BlockPos.class);
         verify(lighting, times(BlockOperation.LARGE_POST_PROCESS_THRESHOLD)).checkBlock(posCaptor.capture());

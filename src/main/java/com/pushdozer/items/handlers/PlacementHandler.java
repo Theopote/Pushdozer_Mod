@@ -389,6 +389,9 @@ public class PlacementHandler implements TerrainToolHandler {
     }
 
     private boolean isAirOrDecorative(BlockState state, World world, BlockPos pos) {
+        if (BlockSafetyPolicy.isProtectedFromOverwrite(state)) {
+            return false;
+        }
         Block block = state.getBlock();
         return state.isAir() || isDecorativeBlock(block) || isNonSolidBlock(state, world, pos);
     }
@@ -398,6 +401,9 @@ public class PlacementHandler implements TerrainToolHandler {
     }
 
     public boolean isAllowedBlock(BlockState state, World world, BlockPos pos) {
+        if (BlockSafetyPolicy.isProtectedFromOverwrite(state)) {
+            return false;
+        }
         Block block = state.getBlock();
         return state.isAir() || 
                isDecorativeBlock(block) || 

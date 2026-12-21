@@ -4,7 +4,6 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.Collection;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -46,6 +45,6 @@ public final class VegetationOperation {
     }
 
     public void scheduleNextBatch(Runnable task) {
-        Objects.requireNonNull(world.getServer()).execute(task);
+        MainThreadScheduler.runNextTick(task);
     }
 }

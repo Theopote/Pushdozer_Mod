@@ -42,6 +42,20 @@ class PlacementHandlerTest extends PushdozerTestBase {
     }
 
     @Test
+    void isAllowedBlock_rejectsBlockEntityTargets() {
+        PlacementHandler handler = new PlacementHandler();
+        World world = Mockito.mock(World.class);
+        BlockPos pos = new BlockPos(0, 64, 0);
+        BlockState sign = Mockito.mock(BlockState.class);
+        when(sign.isAir()).thenReturn(false);
+        when(sign.hasBlockEntity()).thenReturn(true);
+        when(sign.getBlock()).thenReturn(Blocks.OAK_SIGN);
+        when(sign.getCollisionShape(any(), any())).thenReturn(net.minecraft.util.shape.VoxelShapes.empty());
+
+        assertFalse(handler.isAllowedBlock(sign, world, pos));
+    }
+
+    @Test
     void columnFillMaterials_dirtGroundUsesGrassTopAndDirtFiller() {
         World world = Mockito.mock(World.class);
         BlockPos ground = new BlockPos(0, 60, 0);

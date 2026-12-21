@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -82,6 +83,24 @@ class GeometryShapeContractTest extends PushdozerTestBase {
 
         assertFalse(beforeMove.equals(afterMove));
         assertTrue(afterMove.contains(moved));
+    }
+
+    @ParameterizedTest
+    @EnumSource(ShapeKind.class)
+    void getBlocksInLayer_respectsExplicitBasePosAfterSetCenter(ShapeKind kind) {
+        BlockPos original = new BlockPos(0, 64, 0);
+        BlockPos moved = new BlockPos(20, 80, 20);
+        GeometryShape shape = create(kind, 4, original);
+        shape.setCenter(moved);
+
+        int y = original.getY();
+        List<BlockPos> layer = shape.getBlocksInLayer(original, y);
+        for (BlockPos pos : layer) {
+            assertTrue(shape.isWithinBounds(pos, original),
+                kind.name() + " layer member must match isWithinBounds for the same basePos");
+            assertEquals(y, pos.getY());
+        }
+        assertFalse(layer.isEmpty(), kind.name() + " should still produce a layer at the explicit basePos");
     }
 
     @ParameterizedTest

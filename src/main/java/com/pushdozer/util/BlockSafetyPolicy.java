@@ -37,6 +37,15 @@ public final class BlockSafetyPolicy {
     }
 
     /**
+     * Existing world blocks that placement must not overwrite (PD-44):
+     * block entities (signs, banners, chests, …) and unbreakable technical blocks.
+     * Empty-collision alone is not enough — rails/signs would otherwise be erased without NBT undo.
+     */
+    public static boolean isProtectedFromOverwrite(BlockState state) {
+        return state != null && !state.isAir() && (hasBlockEntity(state) || isUnbreakable(state));
+    }
+
+    /**
      * Fill / convert target material that clients must not force onto the world.
      */
     public static boolean isAllowedFillBlock(Block block) {

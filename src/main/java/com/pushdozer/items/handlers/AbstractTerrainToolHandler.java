@@ -73,6 +73,8 @@ public abstract class AbstractTerrainToolHandler implements TerrainToolHandler {
 
         processTerrain(world, shape, basePos, config, affectedPositions, originalStates, newStates);
         filterUnmodifiablePositions(player, world, affectedPositions, originalStates, newStates);
+        // Vegetation clear + height edit can queue the same cell; collapse before apply (PD-47).
+        AppliedChangeResult.collapseInto(affectedPositions, originalStates, newStates);
 
         if (affectedPositions.isEmpty() || !(world instanceof ServerWorld serverWorld)) {
             return;

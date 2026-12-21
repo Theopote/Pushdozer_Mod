@@ -89,10 +89,14 @@ public class EllipsoidShape implements GeometryShape {
 
         int maxX = (int) Math.ceil(radiusX * Math.sqrt(yFactor));
         int maxZ = (int) Math.ceil(radiusZ * Math.sqrt(yFactor));
-        for (int x = basePos.getX() - maxX; x <= basePos.getX() + maxX; x++) {
-            for (int z = basePos.getZ() - maxZ; z <= basePos.getZ() + maxZ; z++) {
+        Vec3d worldCenter = resolveWorldCenter(basePos);
+        int axisX = (int) Math.floor(worldCenter.x);
+        int axisZ = (int) Math.floor(worldCenter.z);
+        for (int x = axisX - maxX; x <= axisX + maxX; x++) {
+            for (int z = axisZ - maxZ; z <= axisZ + maxZ; z++) {
                 BlockPos pos = new BlockPos(x, y, z);
-                if (isInside(pos)) {
+                // Honor basePos for layer membership (PD-46).
+                if (isWithinBounds(pos, basePos)) {
                     positions.add(pos);
                 }
             }

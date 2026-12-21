@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 
 import com.pushdozer.services.UndoRedoService;
 import com.pushdozer.network.NetworkManager;
+import com.pushdozer.operations.MainThreadScheduler;
 import com.pushdozer.util.OperationPermissions;
 
 public class PushdozerMod implements ModInitializer {
@@ -73,6 +74,7 @@ public class PushdozerMod implements ModInitializer {
         registerHandlers();
 
         NetworkManager.registerNetworking();
+        MainThreadScheduler.register();
         registerCommands();
 
         LOGGER.info("Pushdozer mod has been initialized！");

@@ -24,6 +24,8 @@ import org.slf4j.LoggerFactory;
 public class UndoRedoManager {
     private static final Logger LOGGER = LoggerFactory.getLogger("pushdozer");
     private static final int MAX_UNDO_REDO_STEPS = 30;
+    /** Soft cap: stop merging a stroke once it would exceed this many recorded blocks (PD-09). */
+    static final int MAX_STROKE_MERGE_BLOCKS = 100_000;
     private final Map<StackKey, PlayerUndoRedoStacks> playerStacks = new ConcurrentHashMap<>();
 
     private final Map<UUID, Long> lastActionTime = new ConcurrentHashMap<>();
@@ -80,6 +82,22 @@ public class UndoRedoManager {
         playerStacks.keySet().removeIf(key -> key.playerId().equals(playerId));
     }
 
+    /** Drop stacks for one world (PD-09): avoids applying leftover undo after world unload. */
+    public void clearWorld(RegistryKey<World> worldKey) {
+        if (worldKey == null) {
+            return;
+        }
+        playerStacks.keySet().removeIf(key -> key.worldKey().equals(worldKey));
+    }
+
+    /** Full reset on server stop so a reused JVM process cannot leak undo across sessions (PD-09). */
+    public void clearAll() {
+        playerStacks.clear();
+        strokeSessions.clear();
+        lastActionTime.clear();
+        executingPlayers.clear();
+    }
+
     private record StackKey(UUID playerId, RegistryKey<World> worldKey) {
     }
 
@@ -105,11 +123,19 @@ public class UndoRedoManager {
         if ((withinActiveStroke || withinPostGrace)
                 && session.hasMergedBase
                 && !stacks.undoStack.isEmpty()
-                && stacks.undoStack.peek().getWorldKey().equals(action.getWorldKey())) {
+                && stacks.undoStack.peek().getWorldKey().equals(action.getWorldKey())
+                && stacks.undoStack.peek().getPositions().size() + action.getPositions().size()
+                    <= MAX_STROKE_MERGE_BLOCKS) {
             UndoAction top = stacks.undoStack.pop();
             UndoAction merged = UndoAction.merge(top, action);
             if (merged != null) {
                 stacks.undoStack.push(merged);
+            } else {
+                stacks.undoStack.push(top);
+                stacks.undoStack.push(action);
+                if (stacks.undoStack.size() > MAX_UNDO_REDO_STEPS) {
+                    stacks.undoStack.removeFirst();
+                }
             }
             stacks.redoStack.clear();
             session.lastActivityMs = now;

@@ -20,7 +20,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -31,6 +30,7 @@ class BlockOperationLifecycleTest extends PushdozerTestBase {
     @AfterEach
     void resetScheduler() {
         scheduler.resetForTests();
+        MainThreadScheduler.clearForTest();
     }
 
     @Test
@@ -116,9 +116,9 @@ class BlockOperationLifecycleTest extends PushdozerTestBase {
 
     private static final class DeferredServerWorld {
         private final ServerWorld world = mock(ServerWorld.class);
-        private final List<Runnable> pendingTasks = new ArrayList<>();
 
         private DeferredServerWorld() {
+            MainThreadScheduler.clearForTest();
             MinecraftServer server = mock(MinecraftServer.class);
             when(world.getServer()).thenReturn(server);
             when(world.isChunkLoaded(anyLong())).thenReturn(true);
@@ -126,17 +126,12 @@ class BlockOperationLifecycleTest extends PushdozerTestBase {
             when(world.getRegistryKey()).thenReturn(World.OVERWORLD);
             when(world.getBottomY()).thenReturn(-64);
             when(world.getHeight()).thenReturn(384);
-            doAnswer(invocation -> {
-                pendingTasks.add(invocation.getArgument(0));
-                return null;
-            }).when(server).execute(any(Runnable.class));
         }
 
         private void runAllPendingTasks() {
-            while (!pendingTasks.isEmpty()) {
-                List<Runnable> batch = new ArrayList<>(pendingTasks);
-                pendingTasks.clear();
-                batch.forEach(Runnable::run);
+            int guards = 0;
+            while (MainThreadScheduler.pendingCountForTest() > 0 && guards++ < 64) {
+                MainThreadScheduler.drainQueuedTasks();
             }
         }
     }

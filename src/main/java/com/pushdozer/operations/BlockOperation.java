@@ -267,7 +267,7 @@ public class BlockOperation {
             return;
         }
 
-        Objects.requireNonNull(world.getServer()).execute(() ->
+        MainThreadScheduler.runNextTick(() ->
             scheduleBlockStatesAcrossTicks(world, positions, states, flags, endIndex, accumulator, onComplete, tallPlantPairs)
         );
     }
@@ -454,7 +454,7 @@ public class BlockOperation {
 
         if (relightIndex < relightTargets.size()) {
             int nextRelightIndex = relightIndex;
-            Objects.requireNonNull(world.getServer()).execute(() ->
+            MainThreadScheduler.runNextTick(() ->
                 schedulePostProcessAcrossTicks(world, relightTargets, neighborTargets, nextRelightIndex, neighborIndex, onComplete)
             );
             return;
@@ -465,7 +465,7 @@ public class BlockOperation {
 
         if (endNeighborIndex < neighborTargets.size()) {
             int nextNeighborIndex = endNeighborIndex;
-            Objects.requireNonNull(world.getServer()).execute(() ->
+            MainThreadScheduler.runNextTick(() ->
                 schedulePostProcessAcrossTicks(world, relightTargets, neighborTargets, relightTargets.size(), nextNeighborIndex, onComplete)
             );
             return;
